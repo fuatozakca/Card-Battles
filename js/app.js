@@ -187,6 +187,7 @@
     if (!state) return;
     document.body.classList.remove("myturn");
     document.body.setAttribute("data-table", nowTeam() || "N");
+    if (state.cur && state.cur.type === "act" && !state.ended) document.body.setAttribute("data-act", state.cur.a); else document.body.removeAttribute("data-act");
     if (AS_TEACHER) { if (tk === null) return; if (!isTeacher()) { app.innerHTML = '<h1>Bu cihaz öğretmen cihazı değil</h1><p>Öğrenci olarak katılmak için: <a href="' + esc(studentLink()) + '">buraya bas</a>.</p>'; return; } return teacher(); }
     if (params.get("w") === "1") return watch();
     if (!myId || !state.players[myId]) { if ($("jn")) return; return joinForm(); } // yazarken form silinmesin
@@ -198,16 +199,16 @@
   var ACT_NAME = { STEAL: "CATCH" }; // ekranda görünen ad
   function cardHtml(forTeacher) {
     var c = state.cur; if (!c) return state.started ? "" : '<div class="card hidden">İlk kart birazdan açılacak.</div>';
-    if (c.type === "act") return '<div class="deck"><div class="card act ' + c.a + '"><div class="frame">' + (ART[c.a] || "") + '<b>' + (ACT_NAME[c.a] || c.a) + '</b><p>' + esc(c.text) + '<br>' + esc(pname(c.drawer)) + ' yeniden çekiyor.</p></div></div></div>';
+    if (c.type === "act") return '<div class="deck stage"><div class="card act ' + c.a + '"><div class="frame">' + (ART[c.a] || "") + '<b>' + (ACT_NAME[c.a] || c.a) + '</b><p>' + esc(c.text) + '<br>' + esc(pname(c.drawer)) + ' yeniden çekiyor.</p></div></div></div>';
     var lv = (/^(A1|A2|B1|B2|C1)/.exec(state.deck) || [""])[0];
     var pts = c.dbl ? (c.tries ? "+3" : "+4") : (c.tries ? "+1" : "+2");
     return c.ids.map(function (id, i) {
       var k = state.cards[id];
-      return '<div class="deck"><div class="card' + (c.closed ? " done" : "") + '"><div class="frame">' +
-        '<div class="corner"><span class="task">' + ART.icon(k.t) + esc(TASK[k.t] || k.t) + '</span><span class="pt">' + (c.dbl ? (i + 1) + "/2" : pts) + '</span></div>' +
-        '<div class="sit">' + esc(k.s) + '</div>' + (k.h ? '<div class="hint">' + k.h.split(" / ").map(esc).join("<i>/</i>") + '</div>' : "") + (k.r ? '<div class="ban">' + esc(k.r) + '</div>' : "") +
+      return '<div class="deck"><div class="card' + (c.closed ? " done" : forTeacher ? " tch" : "") + '"><div class="frame">' +
+        '<div class="top h' + esc(k.t) + '">' + ART.head(k.t) + '<span class="lv">' + esc(lv) + '</span><span class="pt">' + (c.dbl ? (i + 1) + "/2" : pts) + '</span></div><div class="task">' + esc(TASK[k.t] || k.t) + '</div>' +
+        '<div class="sit' + (k.s.length > 62 ? " long" : "") + '">' + esc(k.s) + '</div>' + (k.h ? '<div class="hint">' + k.h.split(" / ").map(function (w) { return "<span>" + esc(w) + "</span>"; }).join("") + '</div>' : "") + (k.r ? '<div class="ban">' + esc(k.r) + '</div>' : "") +
         ((forTeacher || c.shown) ? '<div class="ans"><small>' + (c.shown ? "Hep birlikte söyleyin" : "Cevap (sadece sen görüyorsun)") + '</small>' + k.ans.split(" / ").map(function (x) { return "<div>" + esc(x) + "</div>"; }).join("") + "</div>" : "") +
-        '<div class="corner foot"><span>' + esc(lv) + '</span><span class="flipd">' + ART.icon(k.t) + "</span></div></div></div></div>";
+        "</div></div></div>";
     }).join("");
   }
   function pname(pid) { return state.players[pid] ? state.players[pid].name : "—"; }
@@ -312,7 +313,7 @@
     function form() {
       var list = ks.length && !other;
       app.innerHTML = '<div class="deck join"><div class="card"><div class="frame"><h1>Oyuna katıl</h1>' + (cls ? "<p>" + esc(cls.name) + "</p>" : "") +
-        (list ? '<label>Adına bas</label><div class="names">' + ks.map(function (k) { return '<button data-p="' + esc(k) + '" class="' + (k === pick ? "on" : "") + (state.players[k] ? " in" : "") + '">' + esc(roster[k].name) + "</button>"; }).join("") + '<button id="oth" class="oth">Adım yok</button></div>'
+        (list ? '<label>Adına bas</label><div class="names">' + ks.map(function (k) { return '<button data-p="' + esc(k) + '" class="' + (k === pick ? "on" : "") + (state.players[k] ? " in" : "") + '">' + esc(roster[k].name) + "</button>"; }).join("") + '<button id="oth" class="oth">+ Adımı ekle</button></div>'
           : '<label for="nm">Adın</label><input id="nm" maxlength="24" autocomplete="off" placeholder="Adını yaz">') +
         '<label>Takımın</label><div class="pick">' + teams.map(function (t) { return '<button class="opt' + (t === team ? " on" : "") + '" data-t="' + t + '">Team ' + t + "</button>"; }).join("") + "</div>" +
         '<button id="jn" class="big">Katıl</button></div></div></div>' + sign();

@@ -45,7 +45,11 @@
   function toss() { // doğru: kartın kopyası onay damgasıyla sağ üste fırlar
     var d = one(".deck"); if (!d) return; var r = d.getBoundingClientRect(), g = layer("ghost", 640), k = d.querySelector(".card").cloneNode(true);
     g.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px"; g.appendChild(k);
-    var s = document.createElement("div"); s.className = "stamp"; s.textContent = "Doğru!"; g.appendChild(s);
+    for (var i = 0; i < 6; i++) { // hız çizgileri
+      var l = layer("dash", 640), n = (i - 2.5) * 34; l.style.cssText = "left:" + (r.left + r.width / 2 + n) + "px;top:" + (r.top + r.height / 2 + n * .9) + "px;width:" + (110 + i % 3 * 50) + "px";
+      l.animate([{ transform: "rotate(-52deg) scaleX(0)", opacity: 0, offset: 0 }, { transform: "rotate(-52deg) scaleX(0)", opacity: 1, offset: .45 }, { transform: "translate(34vw,-26vh) rotate(-52deg) scaleX(1)", opacity: 1, offset: .75 }, { transform: "translate(90vw,-70vh) rotate(-52deg) scaleX(.3)", opacity: 0 }], { duration: 620, fill: "both" });
+    }
+    var s = document.createElement("div"); s.className = "stamp"; s.textContent = "Doğru!"; g.appendChild(s); confetti(d, ["#ffd45c", "#f4624a", "#58c9ac", "#fffefb"], 16);
     g.animate([{ transform: "none" }, { transform: "scale(1.04,.96)", offset: .22 }, { transform: "translate(-14px,14px) rotate(-3deg)", offset: .4, easing: "cubic-bezier(.6,0,.9,.5)" }, { transform: "translate(120vw,-70vh) rotate(38deg)" }], { duration: 620, fill: "forwards" });
   }
   window.CB_FX = {
@@ -68,7 +72,7 @@
         fly(down.length === 1 ? down[0] : decks[0], up[0], p.scores[up[0]], n.scores[up[0]], fresh ? 620 : 120);
       }
       if (c && p.ids === n.ids && n.ids && !c.closed && c.tries > p.tries) decks.forEach(function (d) { d.classList.add("pass"); setTimeout(function () { d.classList.remove("pass"); }, 760); });
-      if (s.ended && !p.ended && one(".win")) confetti(one(".win"), ["#1746d1", "#d2223a", "#ffc800", "#4fd0b0"], 40);
+      if (s.ended && !p.ended && one(".win")) confetti(one(".win"), ["#124a63", "#f4624a", "#fffefb", "#58c9ac"], 40);
     }
   };
 })();
