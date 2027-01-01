@@ -52,3 +52,10 @@ fresh();R({type:'gone',pid:'a'});R({type:'draw'});assert.equal(s.cur.drawer,'a2'
 s=g(['A','B','C']);['A','B','C'].forEach(t=>R({type:'join',pid:t+'1',name:t,team:t}));s.order=cards.map((_,i)=>i).filter(i=>cards[i].t!=='ACTION');s.started=true;s.turn=0;
 R({type:'draw'});R({type:'no',by:'teacher'});assert.equal(s.cur.ansTeam,'B');R({type:'no',by:'teacher'});assert.equal(s.cur.ansTeam,'C');R({type:'no',by:'teacher'});assert.equal(s.cur.ansTeam,'A');R({type:'show'});R({type:'draw'});assert.equal(s.cur.team,'B');
 console.log('ALL TESTS PASSED');
+// pas kartı çekene hemen geri dönmez
+s=g(['A','B']);['a1','a2'].forEach(p=>R({type:'join',pid:p,name:p,team:'A'}));['b1','b2'].forEach(p=>R({type:'join',pid:p,name:p,team:'B'}));
+s.order=cards.map((_,i)=>i).filter(i=>cards[i].t!=='ACTION');s.started=true;s.turn=1;
+R({type:'draw'});assert.equal(s.cur.drawer,'b1');R({type:'no',by:'teacher'});assert.equal(s.cur.ans,'a1');R({type:'no',by:'teacher'});assert.equal(s.cur.ans,'b2');
+R({type:'no',by:'teacher'});assert.equal(s.cur.ans,'a2');R({type:'no',by:'teacher'});assert(['b1','b2'].includes(s.cur.ans));R({type:'show'});
+R({type:'draw'});assert.equal(s.cur.drawer,'a1');R({type:'no',by:'teacher'});assert.equal(s.cur.ansTeam,'B');
+console.log('PASS ORDER OK');

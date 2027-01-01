@@ -8,7 +8,7 @@
   var ROOM = (params.get("r") || "").toUpperCase();
   var AS_TEACHER = params.get("t") === "1";
   var db = window.CB_DB; // Firebase ya da yerel deneme
-  var state = null, tk = null, myId = null;
+  var state = null, tk = null, myId = null, lastTeam = "A";
 
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -112,7 +112,7 @@
   function pname(pid) { return state.players[pid] ? state.players[pid].name : "—"; }
   function teamName(t) { return "TEAM " + t; }
   function scoreHtml() {
-    var T = L.tables(state);
+    var T = { teams: state.teamIds.map(function (t) { return { id: t, score: state.teams[t].score }; }) };
     return '<div class="scores">' + T.teams.map(function (t) { return '<div class="sc t' + t.id + '"><span>TEAM ' + t.id + '</span><b>' + t.score + "</b></div>"; }).join("") + "</div>";
   }
   function whoLine() {
@@ -141,7 +141,7 @@
       (s.started ? '<div class="row2"><button id="b-undo" class="sec">Geri al</button>' + (s.ended ? "" : '<button id="b-end" class="sec">Oyunu bitir</button>') + "</div>" : "") +
       (s.ended ? finalHtml() : "") +
       '<details class="box"' + (s.started ? "" : " open") + '><summary>Oyuncular (' + Object.keys(s.players).length + ')</summary><div class="tcols">' + players + '</div>' +
-      '<div class="add"><input id="np" placeholder="Telefonu olmayan öğrenci (virgülle birden çok)"><select id="nt">' + s.teamIds.map(function (t) { return "<option>" + t + "</option>"; }).join("") + '</select><button id="b-add" class="mini">Ekle</button></div></details>';
+      '<div class="add"><input id="np" placeholder="Telefonu olmayan öğrenci (virgülle birden çok)"><select id="nt">' + s.teamIds.map(function (t) { return "<option" + (t === lastTeam ? " selected" : "") + ">" + t + "</option>"; }).join("") + '</select><button id="b-add" class="mini">Ekle</button></div></details>';
     bind("b-start", function () { if (!Object.keys(s.players).length) { toast("Önce öğrenciler katılsın."); return; } act({ type: "start" }); });
     bind("b-draw", function () { act({ type: "draw" }); });
     bind("b-ok", function () { act({ type: "ok" }); });
@@ -151,7 +151,8 @@
     bind("b-undo", undo);
     bind("b-end", function () { if (confirmBox()) act({ type: "end" }); });
     bind("b-copy", function () { try { navigator.clipboard.writeText(studentLink()).then(function () { toast("Link kopyalandı."); }); } catch (e) { toast("Linki elle kopyala."); } });
-    bind("b-add", function () { var t = $("nt").value; $("np").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (n) { act({ type: "join", pid: "np_" + rid(6), name: n, team: t, noPhone: true }); }); });
+    $("nt").onchange = function () { lastTeam = $("nt").value; };
+    bind("b-add", function () { var t = $("nt").value; lastTeam = t; $("np").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (n) { act({ type: "join", pid: "np_" + rid(6), name: n, team: t, noPhone: true }); }); });
     Array.prototype.forEach.call(document.querySelectorAll("[data-gone]"), function (b) { b.onclick = function () { act({ type: "gone", pid: b.dataset.gone }); }; });
   }
   var endArmed = 0;

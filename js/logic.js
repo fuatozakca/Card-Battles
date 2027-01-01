@@ -114,6 +114,14 @@
   function pickPoorest(s, ts) { return ts.slice().sort(function (a, b) { return s.teams[a].score - s.teams[b].score; })[0]; }
   function award(s, pid, ind, team) { if (s.players[pid]) s.players[pid].score += ind; s.teams[s.players[pid] ? s.players[pid].team : team].score += team === 0 ? 0 : team; }
   function close(s, res) { s.cur.closed = true; s.cur.shown = true; s.cur.res = res; s.turn = (s.teamIds.indexOf(s.cur.team) + 1) % s.teamIds.length; }
+  // Pas sırası: bu kartı henüz denemeyen ilk kişi; takımda herkes denediyse sıradaki kişi yeniden dener
+  function nextUntried(s, team, c) {
+    var tried = (c.tried || []).concat([c.drawer]);
+    var act = activeIn(s, team), fresh = act.filter(function (p) { return tried.indexOf(p) < 0; });
+    if (!fresh.length) return nextFrom(s, team, "passPtr");
+    for (var k = 0; k < act.length + 1; k++) { var p = nextFrom(s, team, "passPtr"); if (p && fresh.indexOf(p) >= 0) return p; }
+    return fresh[0];
+  }
   function passOn(s) {
     var c = s.cur, tw = teamsWithPlayers(s); if (!tw.length) return s;
     var start = s.teamIds.indexOf(c.team);
@@ -122,8 +130,8 @@
       c.passIdx += 1;
       var t = s.teamIds[(start + c.passIdx) % s.teamIds.length];
       if (tw.indexOf(t) < 0) continue;
-      var p = nextFrom(s, t, "passPtr"); if (!p) continue;
-      c.ans = p; c.ansTeam = t; c.tries += 1; count(s, p); return s;
+      var p = nextUntried(s, t, c); if (!p) continue;
+      c.ans = p; c.ansTeam = t; c.tries += 1; (c.tried = c.tried || []).push(p); count(s, p); return s;
     }
     return s;
   }
