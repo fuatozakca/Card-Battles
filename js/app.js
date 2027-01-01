@@ -207,7 +207,7 @@
         '<div class="corner"><span class="task">' + ART.icon(k.t) + esc(TASK[k.t] || k.t) + '</span><span class="pt">' + (c.dbl ? (i + 1) + "/2" : pts) + '</span></div>' +
         '<div class="sit">' + esc(k.s) + '</div>' + (k.h ? '<div class="hint">' + k.h.split(" / ").map(esc).join("<i>/</i>") + '</div>' : "") + (k.r ? '<div class="ban">' + esc(k.r) + '</div>' : "") +
         ((forTeacher || c.shown) ? '<div class="ans"><small>' + (c.shown ? "Hep birlikte söyleyin" : "Cevap (sadece sen görüyorsun)") + '</small>' + k.ans.split(" / ").map(function (x) { return "<div>" + esc(x) + "</div>"; }).join("") + "</div>" : "") +
-        '<div class="corner foot"><span>' + esc(lv) + '</span><span class="by">Fuat Özakça</span><span class="flipd">' + ART.icon(k.t) + "</span></div></div></div></div>";
+        '<div class="corner foot"><span>' + esc(lv) + '</span><span class="flipd">' + ART.icon(k.t) + "</span></div></div></div></div>";
     }).join("");
   }
   function pname(pid) { return state.players[pid] ? state.players[pid].name : "—"; }

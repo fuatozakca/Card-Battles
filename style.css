@@ -102,7 +102,8 @@ body.myturn[data-table]{background-color:#ffc800;color:var(--ink)}body.myturn .m
 .big:active{transform:translateY(6px);box-shadow:0 1px 0 var(--ink)}.big.g{background:#1fc16b;color:var(--ink)}.big.r{background:#ff6b57;color:var(--ink);box-shadow:0 7px 0 var(--ink)}#s-no{font-size:28px}
 input,select,textarea,.names button{border-width:3px;border-radius:12px}.pick button{box-shadow:inset 0 0 0 3px var(--ink)}
 .by{font:700 21px/1 "Barlow Condensed",sans-serif}
-#app{padding-bottom:84px}#by{position:fixed;left:0;right:0;bottom:0;z-index:5;pointer-events:none;background:var(--ink);color:#fff;text-align:center;font:700 32px/1 "Barlow Condensed",sans-serif;padding:9px 0 11px}
+#app{padding-bottom:60px}#by{position:fixed;left:14px;right:14px;bottom:9px;z-index:5;pointer-events:none;display:flex;justify-content:space-between;align-items:flex-end;font-weight:700;font-size:13px;line-height:1;color:#fff}
+#by img{height:30px;width:auto;filter:brightness(0) invert(1)}body[data-table=N] #by,body:not([data-table]) #by,body.myturn #by{color:var(--ink)}body[data-table=N] #by img,body:not([data-table]) #by img,body.myturn #by img{filter:brightness(0)}
 .back{display:flex;align-items:center;justify-content:center}.back span{background:#fff;color:var(--ink);border:4px solid var(--ink);border-radius:12px;padding:10px 22px 14px;font:700 58px/.9 "Barlow Condensed",sans-serif;text-align:center;transform:rotate(-8deg)}
 /* intro */
 #intro{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;background:#fff;overflow:hidden;color:#fff}
@@ -112,5 +113,5 @@ input,select,textarea,.names button{border-width:3px;border-radius:12px}.pick bu
 @keyframes i-text{0%{clip-path:inset(0 50%);-webkit-clip-path:inset(0 50%);transform:translateY(14px)}100%{clip-path:inset(0);-webkit-clip-path:inset(0)}}
 #intro>.i-wipe,#intro>.i-out{top:50%;left:50%;right:auto;bottom:auto;width:260vmax;height:260vmax;margin:-130vmax}
 .i-wipe{background:#1c4ea0;animation:i-wipe .5s 1.65s both cubic-bezier(.7,0,.3,1)}.i-out{background:#ffc800;animation:i-wipe .45s 2.85s both cubic-bezier(.7,0,.3,1)}@keyframes i-wipe{0%{transform:rotate(45deg) scale(0)}100%{transform:rotate(45deg) scale(1)}}
-.i-fo{display:flex;flex-direction:column;justify-content:center;padding:0 7vw;font:700 min(34vw,210px)/1.02 "Barlow Condensed",sans-serif}.i-fo span{animation:i-l .5s 1.95s both cubic-bezier(.2,.9,.2,1)}.i-fo span+span{animation:i-r .5s 2.05s both cubic-bezier(.2,.9,.2,1)}
+.i-fo{display:flex;flex-direction:column;justify-content:center;padding:0 7vw;font:700 min(34vw,210px)/1.02 "Barlow Condensed",sans-serif}.i-fo span{animation:i-l .5s 1.95s both cubic-bezier(.2,.9,.2,1)}.i-fo em{font:500 18px/1 Barlow,sans-serif;margin:0 0 6px 4px;animation:i-l .5s 1.9s both cubic-bezier(.2,.9,.2,1)}.i-fo span+span{animation:i-r .5s 2.05s both cubic-bezier(.2,.9,.2,1)}
 @keyframes i-l{0%{transform:translateX(-110vw) skewX(18deg)}}@keyframes i-r{0%{transform:translateX(110vw) skewX(-18deg)}}

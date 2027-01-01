@@ -30,7 +30,7 @@
   function deal(decks, c) {
     decks.forEach(function (d, i) {
       d.style.setProperty("--d", i * 110 + "ms");
-      var b = document.createElement("div"); b.className = "back"; b.innerHTML = "<span>Fuat<br>Özakça</span>"; d.appendChild(b); d.classList.add("deal");
+      var b = document.createElement("div"); b.className = "back"; d.appendChild(b); d.classList.add("deal");
       setTimeout(function () { b.remove(); d.classList.remove("deal"); }, 900 + i * 110);
     });
     setTimeout(function () {
