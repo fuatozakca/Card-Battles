@@ -130,7 +130,7 @@
       c.passIdx += 1;
       var t = s.teamIds[(start + c.passIdx) % s.teamIds.length];
       if (tw.indexOf(t) < 0) continue;
-      var p = nextUntried(s, t, c); if (!p) continue;
+      var p = nextFrom(s, t, "passPtr"); if (!p) continue;
       c.ans = p; c.ansTeam = t; c.tries += 1; (c.tried = c.tried || []).push(p); count(s, p); return s;
     }
     return s;
