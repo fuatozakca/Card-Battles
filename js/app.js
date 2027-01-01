@@ -91,7 +91,7 @@
     var decks = window.CB_DECKS || {};
     var opts = Object.keys(decks).map(function (k) { return '<option value="' + esc(k) + '">' + esc(decks[k].title) + "</option>"; }).join("");
     app.innerHTML =
-      '<div class="box"><h1>Card Battle</h1><p class="mut">Öğretmen ekranı: yeni oyun aç.</p>' +
+      '<div class="box"><h1>Card Battle</h1><p class="mut">Öğretmen ekranı · yeni oyun aç</p>' +
       '<label>Deste</label><select id="deck">' + opts + "</select>" +
       '<label>Deste genişliği</label><div class="row" id="sz">' + SIZES.map(function (z, i) { return '<button class="opt2' + (i === 1 ? " on" : "") + '" data-i="' + i + '">' + z.name + '<br><span class="small">' + Math.min(z.q, firstQ()) + ' soru · ' + z.time + '</span></button>'; }).join("") + '</div>' +
       '<label>Takım sayısı</label><div class="row"><button class="opt on" data-n="2">2 takım</button><button class="opt" data-n="3">3 takım</button></div>' +
@@ -118,7 +118,26 @@
   }
 
   /* ---------- çizim ---------- */
-  function render() {
+  var fxPrev = null;
+  function effects() {
+    if (!state) return;
+    var c = state.cur, prev = fxPrev;
+    var now = { key: state.pos + ":" + (c ? c.type : ""), ans: c ? c.ans : null, res: c && c.closed ? c.res : "", scores: {} };
+    state.teamIds.forEach(function (t) { now.scores[t] = state.teams[t].score; });
+    fxPrev = now;
+    if (!prev) return;
+    var card = document.querySelector(".card");
+    if (card && now.key !== prev.key && c) card.classList.add("flip");
+    var sc = document.querySelectorAll(".sc");
+    state.teamIds.forEach(function (t, i) { if (prev.scores[t] !== undefined && now.scores[t] !== prev.scores[t] && sc[i]) sc[i].classList.add("bump"); });
+    var fx = $("fx"); if (!fx) return;
+    var kind = "";
+    if (now.key === prev.key && now.res === "ok" && prev.res !== "ok") kind = "ok";
+    else if (now.key === prev.key && c && c.type === "q" && !c.closed && now.ans !== prev.ans) { kind = "bad"; if (card) card.classList.add("shake"); }
+    if (kind) { fx.className = ""; void fx.offsetWidth; fx.className = kind; }
+  }
+  function render() { draw(); try { effects(); } catch (e) {} }
+  function draw() {
     if (!state) return;
     if (AS_TEACHER) { if (tk === null) return; if (!isTeacher()) { app.innerHTML = '<div class="box"><h2>Bu cihaz öğretmen cihazı değil</h2><p>Öğrenci olarak katılmak için: <a href="' + esc(studentLink()) + '">buraya bas</a>.</p></div>'; return; } return teacher(); }
     if (params.get("w") === "1") return watch();
