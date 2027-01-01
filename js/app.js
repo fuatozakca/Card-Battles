@@ -196,17 +196,22 @@
 
   var TASK = { SITUATION: "Duruma uygun cümleyi kur", TRANSLATE: "İngilizcesini söyle", ASK: "Bu cevabın sorusunu sor", CHANGE: "Cümleyi değiştir", REPLY: "Arkadaşına cevap ver", REVIEW: "Eski konu: cümleyi kur" };
   function sign() { return ''; }
+  /* tek yönerge satırı: karttaki ipucu kendi başına görevse o, değilse görev + ipucu */
+  function taskLine(k) {
+    var t = { SITUATION: "Cümleyi kur", REVIEW: "Cümleyi kur", TRANSLATE: "İngilizcesini söyle" }[k.t];
+    if (!k.r) return t || TASK[k.t] || k.t;
+    return t ? t + ": " + k.r : k.r;
+  }
   var ACT_NAME = { STEAL: "CATCH" }; // ekranda görünen ad
   function cardHtml(forTeacher) {
     var c = state.cur; if (!c) return state.started ? "" : '<div class="card hidden">İlk kart birazdan açılacak.</div>';
     if (c.type === "act") return '<div class="deck stage"><div class="card act ' + c.a + '"><div class="frame">' + (ART[c.a] || "") + '<b>' + (ACT_NAME[c.a] || c.a) + '</b><p>' + esc(c.text) + '<br>' + esc(pname(c.drawer)) + ' yeniden çekiyor.</p></div></div></div>';
-    var lv = (/^(A1|A2|B1|B2|C1)/.exec(state.deck) || [""])[0];
     var pts = c.dbl ? (c.tries ? "+3" : "+4") : (c.tries ? "+1" : "+2");
     return c.ids.map(function (id, i) {
       var k = state.cards[id];
       return '<div class="deck"><div class="card' + (c.closed ? " done" : forTeacher ? " tch" : "") + '"><div class="frame">' +
-        '<div class="top h' + esc(k.t) + '">' + ART.head(k.t) + '<span class="lv">' + esc(lv) + '</span><span class="pt">' + (c.dbl ? (i + 1) + "/2" : pts) + '</span></div><div class="task">' + esc(TASK[k.t] || k.t) + '</div>' +
-        '<div class="sit' + (k.s.length > 62 ? " long" : "") + '">' + esc(k.s) + '</div>' + (k.h ? '<div class="hint">' + k.h.split(" / ").map(function (w) { return "<span>" + esc(w) + "</span>"; }).join("") + '</div>' : "") + (k.r ? '<div class="ban">' + esc(k.r) + '</div>' : "") +
+        '<div class="top h' + esc(k.t) + '">' + ART.head(k.t) + '<span class="pt">' + (c.dbl ? (i + 1) + "/2" : pts) + '</span></div><div class="task">' + esc(taskLine(k)) + '</div>' +
+        '<div class="sit' + (k.s.length > 62 ? " long" : "") + '">' + esc(k.s) + '</div>' + (k.h ? '<div class="hint">' + k.h.split(" / ").map(function (w) { return "<span>" + esc(w) + "</span>"; }).join("") + '</div>' : "") +
         ((forTeacher || c.shown) ? '<div class="ans"><small>' + (c.shown ? "Hep birlikte söyleyin" : "Cevap (sadece sen görüyorsun)") + '</small>' + k.ans.split(" / ").map(function (x) { return "<div>" + esc(x) + "</div>"; }).join("") + "</div>" : "") +
         "</div></div></div>";
     }).join("");
