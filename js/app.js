@@ -7,6 +7,8 @@
   var params = new URLSearchParams(location.search);
   var ROOM = (params.get("r") || "").toUpperCase();
   var AS_TEACHER = params.get("t") === "1";
+  var CID = (params.get("c") || "").toUpperCase(); // sınıf odası
+  var LG = window.CBLeague, ART = window.CB_ART;
   var db = window.CB_DB; // Firebase ya da yerel deneme
   var state = null, tk = null, myId = null, lastTeam = "A", lastMove = 0;
 
@@ -15,7 +17,20 @@
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function rid(n) { var a = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", s = ""; for (var i = 0; i < n; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
   function baseUrl() { return location.origin + location.pathname; }
-  function studentLink() { return baseUrl() + "?r=" + ROOM; }
+  function q(s) { return baseUrl() + "?" + s + (/[?&]local=1/.test(location.search) ? "&local=1" : ""); }
+  function classLink(id) { return q("c=" + id); }
+  function studentLink() { return state && state.cls ? classLink(state.cls.id) : q("r=" + ROOM); }
+  function myClasses() { try { return JSON.parse(lsGet("cb_classes") || "[]"); } catch (e) { return []; } }
+  function saveClass(id, name) { var l = myClasses().filter(function (c) { return c.id !== id; }); l.unshift({ id: id, name: name }); lsSet("cb_classes", JSON.stringify(l)); }
+  function splitNames(t) { var seen = {}; return t.split(/[,\n]/).map(function (x) { return x.trim().replace(/\s+/g, " ").slice(0, 24); }).filter(function (x) { var k = LG.norm(x); if (!k || seen[k]) return false; seen[k] = 1; return true; }); }
+  function sid() { return "s_" + rid(8); }
+  /* isimleri sınıf listesine ekler; listede olanı tekrar eklemez. cb(isim -> kimlik) */
+  function addRoster(cid, names, cb) {
+    var ids = {}, fresh = {}; names.forEach(function (n) { fresh[n] = sid(); });
+    db.transaction("classes/" + cid + "/roster", function (r) {
+      r = r || {}; names.forEach(function (n) { var k = LG.findName(r, n); if (!k) { k = fresh[n]; r[k] = { name: n }; } ids[n] = k; }); return r;
+    }, function () { cb && cb(ids); });
+  }
 
   /* ---------- veri katmanı ---------- */
   function act(action) {
@@ -41,7 +56,7 @@
       db.remove("rooms/" + ROOM + "/hist/" + key);
     });
   }
-  function isTeacher() { return AS_TEACHER && tk && lsGet("cb_tk_" + ROOM) === tk; }
+  function isTeacher() { return AS_TEACHER && tk && (lsGet("cb_tk_" + ROOM) === tk || (state && state.cls && lsGet("cb_ck_" + state.cls.id) === tk)); }
   function myTurnToDraw() {
     if (!state || !state.started || state.ended || !myId) return false;
     if (state.cur && !state.cur.closed && state.cur.type !== "act") return false;
@@ -82,20 +97,41 @@
   }
 
   /* ---------- başlangıç ---------- */
+  if (!ROOM && CID) return classPage();
   if (!ROOM) return home();
-  db.on("rooms/" + ROOM + "/tk", function (v) { tk = v; render(); });
+  db.on("rooms/" + ROOM + "/tk", function (v) { tk = v; render(); if (clsOn) syncLeague(); });
   db.on("rooms/" + ROOM + "/state", function (v) {
     if (v == null) { app.innerHTML = '<h1>Oyun bulunamadı</h1><p>Kod: <b>' + esc(ROOM) + '</b>. Linki hocadan tekrar iste.</p>'; return; }
     state = JSON.parse(v); render();
+    if (state.cls && !clsOn) watchClass(); else syncLeague();
   });
+  var clsOn = false, roster = {}, lastSaved = null;
+  function watchClass() {
+    clsOn = true;
+    db.on("classes/" + state.cls.id + "/roster", function (r) { roster = r || {}; if (!AS_TEACHER && $("jn")) $("jn").remove(); render(); });
+    db.on("classes/" + state.cls.id + "/room", function (r) { if (r && r !== ROOM && !AS_TEACHER && (!state || state.ended)) location.replace(q("r=" + r)); });
+    syncLeague();
+  }
+  /* oyun bitince sonucu sınıfın ligine yazar; "Geri al" ile oyun yeniden açılırsa kaydı siler */
+  function syncLeague() {
+    if (!state || !state.cls || !isTeacher()) return;
+    var want = state.ended ? JSON.stringify(LG.result(state)) : "";
+    if (want === lastSaved) return; lastSaved = want;
+    db.transaction("classes/" + state.cls.id + "/games", function (g) { g = g || {}; if (want) g[ROOM] = JSON.parse(want); else delete g[ROOM]; return g; });
+  }
   myId = lsGet("cb_me_" + ROOM);
 
   /* ---------- öğretmen: yeni oyun ---------- */
   function home() {
     var decks = window.CB_DECKS || {};
     var opts = Object.keys(decks).map(function (k) { return '<option value="' + esc(k) + '">' + esc(decks[k].title) + "</option>"; }).join("");
+    var cl = myClasses();
     app.innerHTML =
-      '<h1>Yeni oyun</h1>' +
+      '<div class="hero">' + ART.DOUBLE + '<h1>Card Battle</h1></div>' +
+      '<label for="cls">Sınıf</label><select id="cls">' + cl.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + "</option>"; }).join("") +
+      '<option value="+">Yeni sınıf ekle</option><option value="">Sınıfsız, tek seferlik oyun</option></select>' +
+      '<div id="newc"><label for="cn">Sınıfın adı</label><input id="cn" maxlength="40" autocomplete="off" placeholder="A2 hafta sonu"><label for="cr">Öğrenciler</label><textarea id="cr" rows="3" placeholder="Ali, Ece, Mert"></textarea><p class="mut small">Virgülle ayır. Sonra da ekleyebilirsin.</p></div>' +
+      '<p id="cgo"></p>' +
       '<label for="deck">Deste</label><select id="deck">' + opts + "</select>" +
       '<label>Ne kadar sürsün?</label><div class="list">' + SIZES.map(function (z, i) { return '<button class="opt2' + (i === 1 ? " on" : "") + '" data-i="' + i + '"><b>' + z.name + '</b><span>' + Math.min(z.q, firstQ()) + ' soru, ' + z.time + '</span></button>'; }).join("") + '</div>' +
       '<label>Kaç takım?</label><div class="pick"><button class="opt on" data-n="2">2 takım</button><button class="opt" data-n="3">3 takım</button></div>' +
@@ -108,38 +144,45 @@
     Array.prototype.forEach.call(document.querySelectorAll(".opt2"), function (b) {
       b.onclick = function () { sizeI = +b.dataset.i; Array.prototype.forEach.call(document.querySelectorAll(".opt2"), function (x) { x.classList.toggle("on", x === b); }); };
     });
+    function clsUi() { var v = $("cls").value; $("newc").style.display = v === "+" ? "" : "none"; $("cgo").innerHTML = v && v !== "+" ? '<a href="' + esc(classLink(v)) + '">Dönem ligi ve öğrenci listesi</a>' : ""; }
+    $("cls").onchange = clsUi; clsUi();
     $("create").onclick = function () {
+      var v = $("cls").value;
+      if (!v) return openRoom(null);
+      if (v !== "+") return openRoom(cl.filter(function (c) { return c.id === v; })[0]);
+      var nm = $("cn").value.trim(); if (!nm) { toast("Sınıfın adını yaz."); return; }
+      var c = { id: rid(8), name: nm }, ck = rid(16);
+      lsSet("cb_ck_" + c.id, ck); saveClass(c.id, nm);
+      db.set("classes/" + c.id + "/info", { name: nm, tk: ck }, function () { var ns = splitNames($("cr").value); if (ns.length) addRoster(c.id, ns, function () { openRoom(c); }); else openRoom(c); });
+    };
+    function openRoom(cls) {
       var k = $("deck").value, d0 = decks[k]; if (!d0) return;
       var d = { title: d0.title, cards: pickCards(d0.cards, SIZES[sizeI]) };
-      var code = rid(4), key = rid(16);
+      var code = rid(cls ? 6 : 4), key = (cls && lsGet("cb_ck_" + cls.id)) || rid(16);
       var s = L.newGame({ cards: d.cards, deckName: d.title + " · " + SIZES[sizeI].name, teams: ["A", "B", "C"].slice(0, nTeams) });
       s.est = SIZES[sizeI].time; s.sizeI = sizeI; s.deckKey = k; s.fullQ = d0.cards.filter(function (c) { return c.t !== "ACTION"; }).length;
+      s.at = Date.now(); if (cls) s.cls = { id: cls.id, name: cls.name };
       lsSet("cb_tk_" + code, key);
       db.set("rooms/" + code + "/tk", key);
-      db.set("rooms/" + code + "/state", JSON.stringify(s), function () { location.href = baseUrl() + "?r=" + code + "&t=1"; });
-    };
+      db.set("rooms/" + code + "/state", JSON.stringify(s), function () {
+        var go = function () { location.href = q("r=" + code + "&t=1"); };
+        if (cls) db.set("classes/" + cls.id + "/room", code, go); else go();
+      });
+    }
   }
 
   /* ---------- çizim ---------- */
   var fxPrev = null;
-  function effects() {
-    if (!state) return;
-    var c = state.cur, prev = fxPrev;
-    var now = { key: state.pos + ":" + (c ? c.type : ""), ans: c ? c.ans : null, res: c && c.closed ? c.res : "", scores: {} };
-    state.teamIds.forEach(function (t) { now.scores[t] = state.teams[t].score; });
-    fxPrev = now;
-    if (!prev) return;
-    var card = document.querySelector(".card");
-    if (card && now.key !== prev.key && c) card.classList.add("flip");
-    var sc = document.querySelectorAll(".sc");
-    state.teamIds.forEach(function (t, i) { if (prev.scores[t] !== undefined && now.scores[t] !== prev.scores[t] && sc[i]) sc[i].classList.add("bump"); });
-    var fx = $("fx"); if (!fx) return;
-    var kind = "";
-    if (now.key === prev.key && now.res === "ok" && prev.res !== "ok") kind = "ok";
-    else if (now.key === prev.key && c && c.type === "q" && !c.closed && now.ans !== prev.ans) { kind = "bad"; if (card) card.classList.add("shake"); }
-    if (kind) { fx.className = ""; void fx.offsetWidth; fx.className = kind; }
+  function snap() {
+    var c = state.cur, n = { key: state.pos + ":" + (c ? c.type : ""), pos: state.pos, ended: state.ended, closed: !!(c && c.closed), ans: c ? c.ans : null, ansTeam: c ? c.ansTeam : null, tries: c ? c.tries || 0 : 0, ids: c && c.ids ? c.ids.join() : "", scores: {} };
+    state.teamIds.forEach(function (t) { n.scores[t] = state.teams[t].score; }); return n;
   }
-  function render() { draw(); try { effects(); } catch (e) {} }
+  function render() {
+    var FX = window.CB_FX, p = fxPrev;
+    try { FX.before(p, state); } catch (e) {}
+    draw();
+    try { if (state) { fxPrev = snap(); FX.after(p, fxPrev, state); } } catch (e) {}
+  }
   function draw() {
     if (!state) return;
     document.body.classList.remove("myturn");
@@ -150,17 +193,20 @@
   }
 
   var TASK = { SITUATION: "Duruma uygun cümleyi kur", TRANSLATE: "İngilizcesini söyle", ASK: "Bu cevabın sorusunu sor", CHANGE: "Cümleyi değiştir", REPLY: "Arkadaşına cevap ver", REVIEW: "Eski konu: cümleyi kur" };
+  var ACT_NAME = { STEAL: "CATCH" }; // ekranda görünen ad
   function cardHtml(forTeacher) {
     var c = state.cur; if (!c) return state.started ? "" : '<div class="card hidden">İlk kart birazdan açılacak.</div>';
-    if (c.type === "act") return '<div class="card act ' + c.a + '"><b>' + c.a + '</b><p>' + esc(c.text) + '<br>' + esc(pname(c.drawer)) + ' yeniden çekiyor.</p></div>';
-    var html = "";
-    c.ids.forEach(function (id, i) {
+    if (c.type === "act") return '<div class="deck"><div class="card act ' + c.a + '"><div class="frame">' + (ART[c.a] || "") + '<b>' + (ACT_NAME[c.a] || c.a) + '</b><p>' + esc(c.text) + '<br>' + esc(pname(c.drawer)) + ' yeniden çekiyor.</p></div></div></div>';
+    var lv = (/^(A1|A2|B1|B2|C1)/.exec(state.deck) || [""])[0];
+    var pts = c.dbl ? (c.tries ? "+3" : "+4") : (c.tries ? "+1" : "+2");
+    return c.ids.map(function (id, i) {
       var k = state.cards[id];
-      html += '<div class="q"><div class="task">' + (c.dbl ? "DOUBLE, " + (i + 1) + ". kart: " : "") + esc(TASK[k.t] || k.t) + '</div>' +
+      return '<div class="deck"><div class="card' + (c.closed ? " done" : "") + '"><div class="frame">' +
+        '<div class="corner"><span class="task">' + ART.icon(k.t) + esc(TASK[k.t] || k.t) + '</span><span class="pt">' + (c.dbl ? (i + 1) + "/2" : pts) + '</span></div>' +
         '<div class="sit">' + esc(k.s) + '</div>' + (k.h ? '<div class="hint">' + k.h.split(" / ").map(esc).join("<i>/</i>") + '</div>' : "") + (k.r ? '<div class="ban">' + esc(k.r) + '</div>' : "") +
-        ((forTeacher || c.shown) ? '<div class="ans"><small>' + (c.shown ? "Hep birlikte söyleyin" : "Cevap (sadece sen görüyorsun)") + '</small>' + k.ans.split(" / ").map(function (x) { return "<div>" + esc(x) + "</div>"; }).join("") + "</div>" : "") + "</div>";
-    });
-    return '<div class="card' + (c.closed ? " done" : "") + '">' + html + "</div>";
+        ((forTeacher || c.shown) ? '<div class="ans"><small>' + (c.shown ? "Hep birlikte söyleyin" : "Cevap (sadece sen görüyorsun)") + '</small>' + k.ans.split(" / ").map(function (x) { return "<div>" + esc(x) + "</div>"; }).join("") + "</div>" : "") +
+        '<div class="corner foot"><span>' + esc(lv) + '</span><span class="flipd">' + ART.icon(k.t) + "</span></div></div></div></div>";
+    }).join("");
   }
   function pname(pid) { return state.players[pid] ? state.players[pid].name : "—"; }
   function nowTeam() {
@@ -178,7 +224,7 @@
     if (!state.started) return '<div class="turn">Oyun birazdan başlıyor</div>';
     var done = c && c.type === "q" && c.closed ? (c.res === "ok" ? esc(pname(c.ans)) + " bildi. " : "Cevap gösterildi. ") : "";
     if (!c || c.closed) return '<div class="turn">' + (done || "") + (nextDrawerName() ? '<small>Sıradaki kartı ' + esc(nextDrawerName()) + " çekecek.</small>" : "") + "</div>";
-    return '<div class="turn">' + esc(pname(c.ans)) + " cevaplıyor</div>";
+    return '<div class="turn">' + esc(pname(c.ans)) + " cevaplıyor" + (c.dbl ? "<small>DOUBLE: iki kart birden, " + (c.tries ? "+3" : "+4") + " puan</small>" : "") + "</div>";
   }
 
   function teacher() {
@@ -195,13 +241,13 @@
       return '<div class="tcol"><h3><i class="dot t' + t + '"></i>Team ' + t + "</h3>" + s.queue[t].map(function (p) { var P = s.players[p]; return '<div class="pl' + (P.gone ? " gone" : "") + '"><span>' + esc(P.name) + (P.noPhone ? " (telefonsuz)" : "") + ", " + P.score + '</span><button class="mini" data-gone="' + esc(p) + '">' + (P.gone ? "geri" : "çıktı") + "</button></div>"; }).join("") + "</div>";
     }).join("");
     app.innerHTML =
-      scoreHtml() + '<div class="meta"><span>' + esc(s.deck) + '</span><span>Kod ' + esc(ROOM) + '</span></div>' +
-      (s.started ? "" : '<h2>Öğrenciler bu linkle katılır</h2><p id="lnk" style="overflow-wrap:anywhere">' + esc(studentLink()) + '</p><button class="big" id="b-copy">Linki kopyala</button>' + infoLine()) +
+      scoreHtml() + '<div class="meta"><span>' + esc((s.cls ? s.cls.name + ", " : "") + s.deck) + '</span><span>Kod ' + esc(ROOM) + '</span></div>' +
+      (s.started ? "" : '<h2>Öğrenciler bu linkle katılır</h2>' + (s.cls ? '<p class="mut">Sınıfın sabit linki. Gruba bir kez at, her oyunda aynısı açılır.</p>' : "") + '<p id="lnk" style="overflow-wrap:anywhere">' + esc(studentLink()) + '</p><button class="big" id="b-copy">Linki kopyala</button>' + infoLine()) +
       (s.started ? whoLine() + cardHtml(true) : "") + '<div class="btns">' + btns + "</div>" +
       (s.started ? '<div class="row2"><button id="b-undo" class="sec">Geri al</button>' + (s.ended ? "" : '<button id="b-end" class="sec">Oyunu bitir</button>') + "</div>" : "") +
-      (s.ended ? finalHtml() : "") +
+      (s.ended ? finalHtml() + '<p><a href="' + esc(q("")) + '">Yeni oyun aç</a></p>' : "") +
       '<details id="pls" class="sheet"' + (open ? " open" : "") + '><summary>Oyuncular (' + Object.keys(s.players).length + ')</summary><div class="tcols">' + players + '</div>' +
-      '<div class="add"><input id="np" placeholder="Telefonsuz öğrenci: Ali, Ece"><select id="nt">' + s.teamIds.map(function (t) { return "<option" + (t === lastTeam ? " selected" : "") + ">" + t + "</option>"; }).join("") + '</select><button id="b-add" class="mini">Ekle</button></div></details>';
+      '<div class="add"><input id="np" placeholder="Telefonsuz öğrenci: Ali, Ece"><select id="nt">' + s.teamIds.map(function (t) { return "<option" + (t === lastTeam ? " selected" : "") + ">" + t + "</option>"; }).join("") + '</select><button id="b-add" class="mini">Ekle</button></div>' + rosterBtns() + '</details>';
     if (npVal) $("np").value = npVal; if (npFocus) $("np").focus();
     bind("b-start", function () { if (!Object.keys(s.players).length) { toast("Önce öğrenciler katılsın."); return; } act({ type: "start" }); });
     bind("b-draw", function () { act({ type: "draw" }); });
@@ -211,11 +257,19 @@
     bind("b-show", function () { act({ type: "show" }); });
     bind("b-undo", undo);
     bind("b-end", function () { if (confirmBox()) act({ type: "end" }); });
-    bind("b-copy", function () { try { navigator.clipboard.writeText(studentLink()).then(function () { toast("Link kopyalandı."); }); } catch (e) { toast("Linki elle kopyala."); } });
+    bind("b-copy", function () { copy(studentLink()); });
     $("nt").onchange = function () { lastTeam = $("nt").value; };
-    bind("b-add", function () { var t = $("nt").value, names = $("np").value; lastTeam = t; $("np").value = ""; names.split(",").map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (n) { act({ type: "join", pid: "np_" + rid(6), name: n, team: t, noPhone: true }); }); });
+    bind("b-add", function () { var t = $("nt").value, names = $("np").value; lastTeam = t; $("np").value = ""; var ns = splitNames(names);
+      if (s.cls) addRoster(s.cls.id, ns, function (ids) { ns.forEach(function (n) { act({ type: "join", pid: ids[n], name: n, team: t, noPhone: true }); }); });
+      else ns.forEach(function (n) { act({ type: "join", pid: "np_" + rid(6), name: n, team: t, noPhone: true }); }); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-add]"), function (b) { b.onclick = function () { var t = $("nt").value; lastTeam = t; act({ type: "join", pid: b.dataset.add, name: roster[b.dataset.add].name, team: t, noPhone: true }); }; });
     Array.prototype.forEach.call(document.querySelectorAll("[data-rs]"), function (b) { b.onclick = function () { resize(+b.dataset.rs); }; });
     Array.prototype.forEach.call(document.querySelectorAll("[data-gone]"), function (b) { b.onclick = function () { act({ type: "gone", pid: b.dataset.gone }); }; });
+  }
+  function rosterBtns() {
+    if (!state.cls) return "";
+    var rest = Object.keys(roster).filter(function (k) { return !state.players[k]; }).sort(function (a, b) { return roster[a].name.localeCompare(roster[b].name, "tr"); });
+    return rest.length ? '<p class="small mut">Listeden henüz katılmayanlar. Telefonu yoksa adına bas, seçili takıma eklenir:</p><div class="names">' + rest.map(function (k) { return '<button data-add="' + esc(k) + '">' + esc(roster[k].name) + "</button>"; }).join("") + "</div>" : "";
   }
   function infoLine() {
     var nq = state.cards.filter(function (c) { return c.t !== "ACTION"; }).length, np = Object.keys(state.players).length;
@@ -239,38 +293,88 @@
   var endArmed = 0;
   function confirmBox() { var now = Date.now(); if (now - endArmed < 4000) return true; endArmed = now; toast("Bitirmek için bir kez daha bas."); return false; }
   function bind(id, f) { var e = $(id); if (e) e.onclick = f; }
-  function plTable(T) {
-    return '<table><tr><th>#</th><th>İsim</th><th>Puan</th><th>Kart</th></tr>' + T.players.map(function (p, i) { return '<tr' + (i ? "" : ' class="first"') + '><td>' + (i + 1) + '</td><td><i class="dot t' + p.team + '"></i>' + esc(p.name) + "</td><td>" + p.score + "</td><td>" + p.cards + "</td></tr>"; }).join("") + "</table>";
+  function plTable(rows, games) {
+    return '<table><tr><th>#</th><th>İsim</th>' + (games ? "<th>Oyun</th>" : "") + '<th>Kart</th><th>Puan</th></tr>' + rows.map(function (p) { return '<tr' + (p.rank > 1 ? "" : ' class="first"') + '><td>' + p.rank + '</td><td>' + (p.team ? '<i class="dot t' + p.team + '"></i>' : "") + esc(p.name) + "</td>" + (games ? "<td>" + p.games + "</td>" : "") + "<td>" + p.cards + "</td><td>" + p.score + "</td></tr>"; }).join("") + "</table>";
   }
   function finalHtml() {
     var T = L.tables(state), tie = T.teams.length > 1 && T.teams[0].score === T.teams[1].score;
-    return '<div class="win" style="color:' + (tie ? "inherit" : "var(--" + T.teams[0].id + ")") + '">' + (tie ? "Berabere!" : "Team " + T.teams[0].id + " kazandı!") + "</div>" + plTable(T);
+    return '<div class="win" style="color:' + (tie ? "inherit" : "var(--" + T.teams[0].id + ")") + '">' + (tie ? "Berabere!" : "Team " + T.teams[0].id + " kazandı!") + "</div>" + plTable(LG.rank(T.players)) + (state.cls ? '<a class="big link" href="' + esc(classLink(state.cls.id) + "&l=1") + '">Dönem ligine bak</a>' : "");
   }
 
   function joinForm() {
-    var teams = state.teamIds;
-    app.innerHTML = '<h1>Oyuna katıl</h1><label for="nm">Adın</label><input id="nm" maxlength="24" autocomplete="off" placeholder="Adını yaz">' +
-      '<label>Takımın</label><div class="pick">' + teams.map(function (t, i) { return '<button class="opt' + (i ? "" : " on") + '" data-t="' + t + '">Team ' + t + "</button>"; }).join("") + "</div>" +
-      '<button id="jn" class="big">Katıl</button>';
-    var team = teams[0];
-    Array.prototype.forEach.call(document.querySelectorAll(".opt"), function (b) { b.onclick = function () { team = b.dataset.t; Array.prototype.forEach.call(document.querySelectorAll(".opt"), function (x) { x.classList.toggle("on", x === b); }); }; });
-    $("jn").onclick = function () {
-      var n = $("nm").value.trim(); if (!n) { toast("Adını yaz."); return; }
-      myId = lsGet("cb_me_" + ROOM) || ("p_" + rid(8)); lsSet("cb_me_" + ROOM, myId);
-      act({ type: "join", pid: myId, name: n, team: team });
-    };
+    var teams = state.teamIds, cls = state.cls, meKey = cls ? "cb_cme_" + cls.id : "", me = cls ? lsGet(meKey) : null, pick = me && roster[me] ? me : null, other = false, warned = null;
+    var ks = cls ? Object.keys(roster).sort(function (a, b) { return roster[a].name.localeCompare(roster[b].name, "tr"); }) : [];
+    var team = teams[0], typed = "";
+    if (pick && state.players[pick]) { myId = pick; lsSet("cb_me_" + ROOM, pick); return student(); } // aynı öğrenci geri geldi
+    form();
+    function form() {
+      var list = ks.length && !other;
+      app.innerHTML = '<div class="deck join"><div class="card"><div class="frame"><h1>Oyuna katıl</h1>' + (cls ? "<p>" + esc(cls.name) + "</p>" : "") +
+        (list ? '<label>Adına bas</label><div class="names">' + ks.map(function (k) { return '<button data-p="' + esc(k) + '" class="' + (k === pick ? "on" : "") + (state.players[k] ? " in" : "") + '">' + esc(roster[k].name) + "</button>"; }).join("") + '<button id="oth" class="oth">Adım yok</button></div>'
+          : '<label for="nm">Adın</label><input id="nm" maxlength="24" autocomplete="off" placeholder="Adını yaz">') +
+        '<label>Takımın</label><div class="pick">' + teams.map(function (t) { return '<button class="opt' + (t === team ? " on" : "") + '" data-t="' + t + '">Team ' + t + "</button>"; }).join("") + "</div>" +
+        '<button id="jn" class="big">Katıl</button></div></div></div>';
+      if ($("nm")) { $("nm").value = typed; $("nm").oninput = function () { typed = $("nm").value; }; }
+      bind("oth", function () { other = true; pick = null; form(); $("nm").focus(); });
+      Array.prototype.forEach.call(document.querySelectorAll("[data-p]"), function (b) { b.onclick = function () {
+        var k = b.dataset.p; if (state.players[k] && warned !== k) { warned = k; toast(roster[k].name + " zaten oyunda. Bu sensen bir daha bas."); return; } pick = k; form(); }; });
+      Array.prototype.forEach.call(document.querySelectorAll(".opt"), function (b) { b.onclick = function () { team = b.dataset.t; form(); }; });
+      $("jn").onclick = function () {
+        var n = typed.trim(); if (list ? !pick : !n) { toast(list ? "Önce adına bas." : "Adını yaz."); return; }
+        if (!cls) return enter(lsGet("cb_me_" + ROOM) || ("p_" + rid(8)), n);
+        if (list) return enter(pick, roster[pick].name);
+        addRoster(cls.id, [n], function (ids) { enter(ids[n], n); });
+      };
+    }
+    function enter(id, n) { myId = id; lsSet("cb_me_" + ROOM, id); if (cls) lsSet(meKey, id); act({ type: "join", pid: id, name: n, team: team }); }
   }
+
+  /* ---------- sınıf odası: aktif oyun ya da dönem ligi ---------- */
+  function classPage() {
+    var info = null, live = null, games = {}, ros = {}, view = "all", LEAGUE = params.get("l") === "1", armed = null, asked = false;
+    if (params.get("k")) { lsSet("cb_ck_" + CID, params.get("k")); }
+    function mine() { return info && info.tk && lsGet("cb_ck_" + CID) === info.tk; }
+    db.on("classes/" + CID + "/info", function (v) { info = v; if (mine()) { saveClass(CID, info.name); if (params.get("k")) history.replaceState(null, "", classLink(CID) + "&l=1"); } if (info && live && !mine() && !LEAGUE) return location.replace(q("r=" + live)); show(); });
+    db.on("classes/" + CID + "/games", function (v) { games = v || {}; show(); });
+    db.on("classes/" + CID + "/roster", function (v) { ros = v || {}; show(); });
+    db.on("classes/" + CID + "/room", function (r) {
+      if (!r || asked === r) return; asked = r;
+      db.on("rooms/" + r + "/state", function (s) { if (asked !== r) return; var on = !!s && !JSON.parse(s).ended; if (on && !mine() && info && !LEAGUE) return location.replace(q("r=" + r)); if ((on ? r : null) !== live) { live = on ? r : null; show(); } });
+    });
+    function day(ms) { return new Date(ms).toLocaleDateString("tr-TR", { day: "numeric", month: "short" }); }
+    function show() {
+      if (!info) { app.innerHTML = "<h1>Sınıf aranıyor</h1><p>Uzun sürerse linki hocadan tekrar iste.</p>"; return; }
+      var ws = LG.weeks(games), wk = view === "all" ? null : +view, rows = LG.table(games, ros, wk), gl = LG.list(games).filter(function (g) { return wk == null || LG.weekStart(g.at) === wk; });
+      var old = $("rn"), typed = old ? old.value : "", foc = old && document.activeElement === old, ro = $("ros") && $("ros").open;
+      app.innerHTML = "<h1>" + esc(info.name) + "</h1>" + (live ? '<a class="big link" href="' + esc(q("r=" + live + (mine() ? "&t=1" : ""))) + '">Devam eden oyuna dön</a>' : "") + (mine() ? '<p><a href="' + esc(q("")) + '">Yeni oyun aç</a></p>' : '<p class="mut">Yeni oyun açılınca bu sayfa kendiliğinden oyuna geçer.</p>') +
+        '<div class="tabs"><button data-v="all" class="' + (wk == null ? "on" : "") + '">Dönem</button>' + ws.map(function (w) { return '<button data-v="' + w + '" class="' + (w === wk ? "on" : "") + '">' + day(w) + " – " + day(w + 6.5 * 864e5) + "</button>"; }).join("") + "</div>" +
+        (rows.length ? plTable(rows, true) + '<p class="small mut">Eşit puanda daha az kartla alan üstte.</p>' : "<p>Henüz biten oyun yok. İlk oyun bitince tablo burada açılır.</p>") +
+        (gl.length ? "<h2>Oyunlar</h2>" + gl.map(function (g) { return '<div class="pl"><span>' + day(g.at) + ", " + esc(String(g.deck).split(" · ").slice(0, 2).join(" ")) + "<br><b>" + (g.teams || []).map(function (t) { return "Team " + t.id + " " + t.score; }).join(", ") + "</b></span>" + (mine() ? '<button class="mini" data-dg="' + esc(g.id) + '">' + (armed === g.id ? "Emin misin?" : "Sil") + "</button>" : "") + "</div>"; }).join("") : "") +
+        (mine() ? '<details id="ros" class="sheet"' + (ro ? " open" : "") + "><summary>Öğrenci listesi (" + Object.keys(ros).length + ")</summary>" + Object.keys(ros).sort(function (a, b) { return ros[a].name.localeCompare(ros[b].name, "tr"); }).map(function (k) { return '<div class="pl"><span>' + esc(ros[k].name) + '</span><button class="mini" data-rn="' + esc(k) + '">Adını düzelt</button><button class="mini" data-dr="' + esc(k) + '">' + (armed === k ? "Emin misin?" : "Çıkar") + "</button></div>"; }).join("") +
+          '<div class="add"><input id="rn" placeholder="Yeni öğrenci: Ali, Ece"><button class="mini" id="ra">Ekle</button></div></details>' +
+          '<h2>Linkler</h2><p>Öğrenci linki: gruba bir kez at, her oyunda aynısı açılır.</p><button class="big" id="lc">Öğrenci linkini kopyala</button><p style="margin-top:20px">Hoca linki: başka cihazdan yönetmek için. Kimseyle paylaşma.</p><button class="sec" id="lk">Hoca linkini kopyala</button>' : "");
+      if (typed) $("rn").value = typed; if (foc && $("rn")) $("rn").focus();
+      each("[data-v]", function (b) { view = b.dataset.v; show(); });
+      each("[data-dg]", function (b) { var k = b.dataset.dg; if (armed !== k) { armed = k; return show(); } armed = null; db.transaction("classes/" + CID + "/games", function (g) { if (g) delete g[k]; return g; }); });
+      each("[data-dr]", function (b) { var k = b.dataset.dr; if (armed !== k) { armed = k; return show(); } armed = null; db.transaction("classes/" + CID + "/roster", function (r) { if (r) delete r[k]; return r; }); });
+      each("[data-rn]", function (b) { var k = b.dataset.rn, n = prompt("Yeni adı", ros[k].name); if (n && n.trim()) db.transaction("classes/" + CID + "/roster", function (r) { if (r && r[k]) r[k].name = n.trim().slice(0, 24); return r; }); });
+      bind("ra", function () { var ns = splitNames($("rn").value); $("rn").value = ""; if (ns.length) addRoster(CID, ns); });
+      bind("lc", function () { copy(classLink(CID)); }); bind("lk", function () { copy(classLink(CID) + "&k=" + info.tk); });
+    }
+  }
+  function each(sel, f) { Array.prototype.forEach.call(document.querySelectorAll(sel), function (b) { b.onclick = function () { f(b); }; }); }
+  function copy(t) { try { navigator.clipboard.writeText(t).then(function () { toast("Link kopyalandı."); }, function () { prompt("Linki kopyala:", t); }); } catch (e) { prompt("Linki kopyala:", t); } }
 
   function watch() {
     var T = L.tables(state);
-    app.innerHTML = scoreHtml() + '<div class="meta"><span>' + esc(state.deck) + '</span><span>Destede ' + (state.order.length - state.pos) + ' kart kaldı</span></div>' + (state.ended ? finalHtml() : whoLine() + cardHtml(false) + "<h2>Bireysel</h2>" + plTable(T));
+    app.innerHTML = scoreHtml() + '<div class="meta"><span>' + esc(state.deck) + '</span><span>Destede ' + (state.order.length - state.pos) + ' kart kaldı</span></div>' + (state.ended ? finalHtml() : whoLine() + cardHtml(false) + "<h2>Bireysel</h2>" + plTable(LG.rank(T.players)));
   }
   function student() {
     var c = state.cur, me = state.players[myId], mine = c && c.type === "q" && !c.closed && c.ans === myId;
     var drawMe = myTurnToDraw();
     document.body.classList.toggle("myturn", !!(mine || drawMe));
     document.body.style.setProperty("--turn", "var(--" + me.team + ")");
-    var line = mine ? '<div class="turn">Sıra sende!<small>Kartı sesli oku, tam cümleyle cevap ver.</small></div>' :
+    var line = mine ? '<div class="turn">Sıra sende!<small>' + (c && c.dbl ? "DOUBLE! İki kartı da sesli oku ve cevapla." : "Kartı sesli oku, tam cümleyle cevap ver.") + '</small></div>' :
       drawMe ? '<div class="turn">Sıra sende!<small>Kartını çek.</small></div>' : whoLine();
     app.innerHTML = scoreHtml() + '<div class="meta"><span>' + esc(me.name) + ', Team ' + esc(me.team) + '</span><span>' + me.score + ' puanın var</span></div>' +
       (state.ended ? finalHtml() : line + (drawMe ? '<button id="s-draw" class="big" style="margin-bottom:16px">Kart çek</button>' : "") + cardHtml(false) + (mine ? '<button id="s-no" class="big">Bilemedim, sıradakine geçsin</button>' : ""));
