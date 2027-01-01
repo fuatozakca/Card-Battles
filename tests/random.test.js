@@ -30,6 +30,8 @@ for (var g = 0; g < 6000; g++) {
       if (type === "no") assert.equal(JSON.stringify(z.teams), t0);
       if (type === "foul" && c.crew && c.own) { assert(!z.cur.own); seen.foul = 1; }
       if (type === "no") assert(s.players[z.cur.ans]);
+      if ((type === "no" || type === "half") && L.duel(s) && !c.crew) { assert(z.cur.closed && z.cur.res === "shown", "1e1 pas oldu"); assert.notEqual(z.turn, s.teamIds.indexOf(c.team)); seen.duel = 1; }
+      if (type === "no" && !L.duel(s)) assert(!z.cur.closed);
       s = z;
     }
     ids.forEach(function (t) { assert(s.teams[t].score >= 0, "eksi puan"); });
@@ -37,5 +39,5 @@ for (var g = 0; g < 6000; g++) {
   }
   var T = L.tables(s); assert.equal(T.players.length, P.length); games++;
 }
-["STEAL", "GIFT", "OOPS", "DOUBLE", "TABOO", "DRAW", "ekip bildi", "rakip bildi", "foul"].forEach(function (k) { assert(seen[k], k + " hic cikmadi"); });
+["STEAL", "GIFT", "OOPS", "DOUBLE", "TABOO", "DRAW", "ekip bildi", "rakip bildi", "foul", "duel"].forEach(function (k) { assert(seen[k], k + " hic cikmadi"); });
 console.log("RASTGELE OYUN OK", games);

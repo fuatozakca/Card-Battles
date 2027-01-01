@@ -155,8 +155,10 @@
   function pickPoorest(s, ts) { return ts.slice().sort(function (a, b) { return s.teams[a].score - s.teams[b].score; })[0]; }
   function award(s, pid, ind, team) { if (s.players[pid]) s.players[pid].score += ind; s.teams[s.players[pid] ? s.players[pid].team : team].score += team === 0 ? 0 : team; }
   function close(s, res) { s.cur.closed = true; s.cur.shown = true; s.cur.res = res; s.turn = (s.teamIds.indexOf(s.cur.team) + 1) % s.teamIds.length; }
+  function duel(s) { var tw = teamsWithPlayers(s); return tw.length === 2 && tw.every(function (t) { return activeIn(s, t).length === 1; }); }
   function passOn(s) {
     var c = s.cur, tw = teamsWithPlayers(s); if (!tw.length) return s;
+    if (duel(s) && !c.crew) { close(s, "shown"); return s; } // 1'e 1: pas yok, doğrusu açılır, sıra rakibe geçer
     var start = s.teamIds.indexOf(c.team);
     // pas sırası: çekenden sonraki takımlar, sonra çekenin takımı, dönerek
     for (var k = 0; k < s.teamIds.length * 2; k++) {
@@ -211,6 +213,6 @@
       .sort(function (a, b) { return b.score - a.score || a.cards - b.cards; });
     return { teams: teams, players: pl };
   }
-  var api = { reduce: reduce, newGame: newGame, tables: tables, shuffleDeck: shuffleDeck, deckOk: deckOk, behind: behind, isCrew: isCrew, ACTION_TEXT: ACTION_TEXT };
+  var api = { reduce: reduce, newGame: newGame, tables: tables, shuffleDeck: shuffleDeck, deckOk: deckOk, behind: behind, duel: duel, isCrew: isCrew, ACTION_TEXT: ACTION_TEXT };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.CBLogic = api;
 })(this);
