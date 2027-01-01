@@ -141,7 +141,7 @@
       (s.started ? '<div class="row2"><button id="b-undo" class="sec">Geri al</button>' + (s.ended ? "" : '<button id="b-end" class="sec">Oyunu bitir</button>') + "</div>" : "") +
       (s.ended ? finalHtml() : "") +
       '<details class="box"' + (s.started ? "" : " open") + '><summary>Oyuncular (' + Object.keys(s.players).length + ')</summary><div class="tcols">' + players + '</div>' +
-      '<div class="add"><input id="np" placeholder="Telefonu olmayan öğrenci adı"><select id="nt">' + s.teamIds.map(function (t) { return "<option>" + t + "</option>"; }).join("") + '</select><button id="b-add" class="mini">Ekle</button></div></details>';
+      '<div class="add"><input id="np" placeholder="Telefonu olmayan öğrenci (virgülle birden çok)"><select id="nt">' + s.teamIds.map(function (t) { return "<option>" + t + "</option>"; }).join("") + '</select><button id="b-add" class="mini">Ekle</button></div></details>';
     bind("b-start", function () { if (!Object.keys(s.players).length) { toast("Önce öğrenciler katılsın."); return; } act({ type: "start" }); });
     bind("b-draw", function () { act({ type: "draw" }); });
     bind("b-ok", function () { act({ type: "ok" }); });
@@ -151,7 +151,7 @@
     bind("b-undo", undo);
     bind("b-end", function () { if (confirmBox()) act({ type: "end" }); });
     bind("b-copy", function () { try { navigator.clipboard.writeText(studentLink()).then(function () { toast("Link kopyalandı."); }); } catch (e) { toast("Linki elle kopyala."); } });
-    bind("b-add", function () { var n = $("np").value.trim(); if (!n) return; act({ type: "join", pid: "np_" + rid(6), name: n, team: $("nt").value, noPhone: true }); });
+    bind("b-add", function () { var t = $("nt").value; $("np").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (n) { act({ type: "join", pid: "np_" + rid(6), name: n, team: t, noPhone: true }); }); });
     Array.prototype.forEach.call(document.querySelectorAll("[data-gone]"), function (b) { b.onclick = function () { act({ type: "gone", pid: b.dataset.gone }); }; });
   }
   var endArmed = 0;
