@@ -19,6 +19,7 @@
     return idx;
   }
   function isAct(c) { return c && c.t === "ACTION"; }
+  function isCrew(c) { return c && (c.t === "TABOO" || c.t === "DRAW"); } // ekip kartı: kartı sadece anlatan ve hoca görür
   function deckOk(cards, idx) {
     var n = idx.length, run = 0;
     if (n && isAct(cards[idx[n - 1]])) return false;                     // son kart aksiyon olmaz
@@ -38,7 +39,7 @@
       v: 1, deck: opts.deckName || "", cards: opts.cards, order: [], pos: 0,
       teamIds: ids, teams: teams, players: {}, queue: q,
       drawPtr: zero(ids), passPtr: zero(ids), turn: 0,
-      started: false, ended: false, cur: null, redraw: null, seq: 0
+      drawn: zero(ids), started: false, ended: false, cur: null, redraw: null, seq: 0
     };
   }
   function zero(ids) { var o = {}; ids.forEach(function (i) { o[i] = 0; }); return o; }
@@ -72,7 +73,7 @@
   function nextCard(s, wantQuestion) {
     for (var i = s.pos; i < s.order.length; i++) {
       var c = s.cards[s.order[i]];
-      if (!wantQuestion || !isAct(c)) { var id = s.order.splice(i, 1)[0]; s.order.splice(s.pos, 0, id); s.pos++; return id; }
+      if (!wantQuestion || (!isAct(c) && !isCrew(c))) { var id = s.order.splice(i, 1)[0]; s.order.splice(s.pos, 0, id); s.pos++; return id; }
     }
     return null;
   }
@@ -86,15 +87,16 @@
       for (var k = 0; k < s.teamIds.length; k++) { team = s.teamIds[(s.turn + k) % s.teamIds.length]; if (tw.indexOf(team) >= 0) { s.turn = (s.turn + k) % s.teamIds.length; break; } }
       drawer = nextFrom(s, team, "drawPtr");
     }
-    var id = nextCard(s, false);
+    var id = nextCard(s, false), c = s.cards[id];
+    while (id !== null && isCrew(c) && !crewOk(s, team, drawer)) { id = nextCard(s, false); c = s.cards[id]; } // takım arkadaşı yoksa ekip kartı geçilir
     if (id === null) { s.ended = true; s.cur = null; return s; }
-    var c = s.cards[id];
     if (isAct(c) && c.a !== "DOUBLE") {
       var opp = otherTeams(s, team);
       if (c.a === "GIFT") s.teams[team].score += 1;
-      if (c.a === "STEAL" && opp.length) { var v = pickRichest(s, opp); if (s.teams[v].score > 0) { s.teams[v].score -= 1; s.teams[team].score += 1; } }
-      if (c.a === "OOPS" && opp.length) { if (s.teams[team].score > 0) { s.teams[team].score -= 1; s.teams[pickPoorest(s, opp)].score += 1; } }
-      s.cur = { type: "act", a: c.a, text: ACTION_TEXT[c.a], team: team, drawer: drawer, closed: true };
+      var text = ACTION_TEXT[c.a], many = opp.length > 1, v;
+      if (c.a === "STEAL" && opp.length) { v = pickRichest(s, opp); if (s.teams[v].score > 0) { s.teams[v].score -= 1; s.teams[team].score += 1; if (many) text = "Team " + v + FROM[v] + " 1 puan aldınız."; } else text = "Rakipte puan yok, boşa gitti."; }
+      if (c.a === "OOPS" && opp.length) { if (s.teams[team].score > 0) { v = pickPoorest(s, opp); s.teams[team].score -= 1; s.teams[v].score += 1; if (many) text = "Team " + v + TO[v] + " 1 puan verdiniz."; } else text = "Takımınızın puanı yok, boşa gitti."; }
+      s.cur = { type: "act", a: c.a, text: text, team: team, drawer: drawer, closed: true };
       s.redraw = { team: team, pid: drawer };
       return s;
     }
@@ -102,26 +104,34 @@
       var i1 = nextCard(s, true), i2 = nextCard(s, true);
       if (i1 === null || i2 === null) { s.cur = { type: "act", a: "DOUBLE", text: "Destede yeterli kart yok, normal devam.", team: team, drawer: drawer, closed: true }; s.redraw = { team: team, pid: drawer }; return s; }
       s.cur = { type: "q", ids: [i1, i2], dbl: true, firstOk: null, drawer: drawer, team: team, ans: drawer, ansTeam: team, tries: 0, passIdx: 0, closed: false, shown: false, res: "" };
-      count(s, drawer); return s;
+      drew(s, team); count(s, drawer); return s;
+    }
+    drew(s, team);
+    if (isCrew(c)) {
+      s.cur = { type: "q", crew: true, own: true, tell: drawer, guessed: [], ids: [id], dbl: false, drawer: drawer, team: team, ans: null, ansTeam: team, tries: 0, passIdx: 0, closed: false, shown: false, res: "" };
+      count(s, drawer); return ownGuess(s);
     }
     s.cur = { type: "q", ids: [id], dbl: false, drawer: drawer, team: team, ans: drawer, ansTeam: team, tries: 0, passIdx: 0, closed: false, shown: false, res: "" };
     count(s, drawer);
     return s;
   };
+  var FROM = { A: "'dan", B: "'den", C: "'den", D: "'den" }, TO = { A: "'ya", B: "'ye", C: "'ye", D: "'ye" };
+  function drew(s, team) { s.drawn = s.drawn || zero(s.teamIds); s.drawn[team] = (s.drawn[team] || 0) + 1; }
+  function crewOk(s, team, drawer) { return activeIn(s, team).some(function (p) { return p !== drawer; }); }
+  // ekip kartı: anlatanın takımında herkesin 1 tahmin hakkı, pas sırasıyla; biterse rakiplere geçer
+  function ownGuess(s) {
+    var c = s.cur, left = activeIn(s, c.team).filter(function (p) { return p !== c.tell && c.guessed.indexOf(p) < 0; }), n = s.queue[c.team].length;
+    if (!left.length) { c.own = false; return passOn(s); }
+    for (var k = 0; k <= n; k++) { var p = nextFrom(s, c.team, "passPtr"); if (left.indexOf(p) >= 0) break; }
+    if (left.indexOf(p) < 0) p = left[0];
+    c.guessed.push(p); c.ans = p; c.ansTeam = c.team; c.tries += 1; count(s, p); return s;
+  }
   function count(s, pid) { if (s.players[pid]) s.players[pid].cards += 1; }
   function otherTeams(s, team) { return teamsWithPlayers(s).filter(function (t) { return t !== team; }); }
   function pickRichest(s, ts) { return ts.slice().sort(function (a, b) { return s.teams[b].score - s.teams[a].score; })[0]; }
   function pickPoorest(s, ts) { return ts.slice().sort(function (a, b) { return s.teams[a].score - s.teams[b].score; })[0]; }
   function award(s, pid, ind, team) { if (s.players[pid]) s.players[pid].score += ind; s.teams[s.players[pid] ? s.players[pid].team : team].score += team === 0 ? 0 : team; }
   function close(s, res) { s.cur.closed = true; s.cur.shown = true; s.cur.res = res; s.turn = (s.teamIds.indexOf(s.cur.team) + 1) % s.teamIds.length; }
-  // Pas sırası: bu kartı henüz denemeyen ilk kişi; takımda herkes denediyse sıradaki kişi yeniden dener
-  function nextUntried(s, team, c) {
-    var tried = (c.tried || []).concat([c.drawer]);
-    var act = activeIn(s, team), fresh = act.filter(function (p) { return tried.indexOf(p) < 0; });
-    if (!fresh.length) return nextFrom(s, team, "passPtr");
-    for (var k = 0; k < act.length + 1; k++) { var p = nextFrom(s, team, "passPtr"); if (p && fresh.indexOf(p) >= 0) return p; }
-    return fresh[0];
-  }
   function passOn(s) {
     var c = s.cur, tw = teamsWithPlayers(s); if (!tw.length) return s;
     var start = s.teamIds.indexOf(c.team);
@@ -130,7 +140,8 @@
       c.passIdx += 1;
       var t = s.teamIds[(start + c.passIdx) % s.teamIds.length];
       if (tw.indexOf(t) < 0) continue;
-      var p = nextFrom(s, t, "passPtr"); if (!p) continue;
+      var p = nextFrom(s, t, "passPtr"); if (p && c.crew && p === c.tell) { p = nextFrom(s, t, "passPtr"); if (p === c.tell) p = null; } // anlatana pas gelmez
+      if (!p) continue;
       c.ans = p; c.ansTeam = t; c.tries += 1; (c.tried = c.tried || []).push(p); count(s, p); return s;
     }
     return s;
@@ -138,6 +149,7 @@
   A.ok = function (s, a) {            // öğretmen: Bildi (tek kart) / İkisini de bildi (DOUBLE)
     var c = s.cur; if (!c || c.type !== "q" || c.closed) return s;
     var first = c.ans === c.drawer && c.tries === 0;
+    if (c.crew) { if (c.own) { award(s, c.tell, 1, 0); award(s, c.ans, 1, 2); } else award(s, c.ans, 1, 1); close(s, "ok"); return s; }
     if (!c.dbl) { if (first) { award(s, c.ans, 2, 2); } else { award(s, c.ans, 1, 1); } close(s, "ok"); return s; }
     if (first) { award(s, c.ans, 4, 4); close(s, "ok"); return s; }
     award(s, c.ans, c.firstOk ? 1 : 2, 3); close(s, "ok"); return s;
@@ -150,11 +162,18 @@
     var c = s.cur; if (!c || c.type !== "q" || c.closed) return s;
     if (a.by && a.by !== "teacher" && a.by !== c.ans) return s;
     if (c.dbl && c.ans === c.drawer && c.tries === 0) c.firstOk = false;
-    return passOn(s);
+    return c.crew && c.own ? ownGuess(s) : passOn(s);
+  };
+  A.foul = function (s) {             // yasak kelime / çizerken konuştu: takım hakkını kaybeder
+    var c = s.cur; if (!c || !c.crew || !c.own || c.closed) return s; c.own = false; return passOn(s);
   };
   A.show = function (s) { var c = s.cur; if (!c || c.type !== "q" || c.closed) return s; close(s, "shown"); return s; };
   A.end = function (s) { s.ended = true; return s; };
 
+  function behind(s) { // eşit sayıda kart çekmemiş takımlar
+    var tw = teamsWithPlayers(s), d = s.drawn || {}, m = Math.max.apply(null, tw.map(function (t) { return d[t] || 0; }).concat([0]));
+    return tw.filter(function (t) { return (d[t] || 0) < m; });
+  }
   function reduce(state, action) {
     var f = A[action.type]; if (!f) return state;
     var s = clone(state); s = f(s, action) || s; s.seq = (state.seq || 0) + 1; return s;
@@ -165,6 +184,6 @@
       .sort(function (a, b) { return b.score - a.score || a.cards - b.cards; });
     return { teams: teams, players: pl };
   }
-  var api = { reduce: reduce, newGame: newGame, tables: tables, shuffleDeck: shuffleDeck, deckOk: deckOk, ACTION_TEXT: ACTION_TEXT };
+  var api = { reduce: reduce, newGame: newGame, tables: tables, shuffleDeck: shuffleDeck, deckOk: deckOk, behind: behind, isCrew: isCrew, ACTION_TEXT: ACTION_TEXT };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.CBLogic = api;
 })(this);

@@ -1,4 +1,4 @@
-/* Açılış: yaklaşık 2,8 sn, dokununca geçer. Her cihazda günde bir kez; hoca ve izleyici ekranında çıkmaz. */
+/* Açılış: yaklaşık 3,4 sn, dokununca geçer. Her cihazda günde bir kez; hoca ve izleyici ekranında çıkmaz. */
 (function () {
   "use strict";
   var day = new Date().toDateString(), p = new URLSearchParams(location.search), h = document.documentElement;
@@ -25,5 +25,5 @@
       card.animate([{ transform: P + "rotateY(-90deg) scale(1.04)", easing: "cubic-bezier(.1,.5,.3,1)" }, { transform: P + "rotateY(7deg) scale(1.01)", offset: .68, easing: "ease-in-out" }, { transform: P + "rotateY(0deg) scale(1)" }], { duration: 430 });
     }, 300);
   }
-  window.CB_INTRO_END = end; d.onclick = end; setTimeout(flip, 2150);
+  window.CB_INTRO_END = end; d.onclick = end; setTimeout(flip, 2700);
 })();

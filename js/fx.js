@@ -62,7 +62,7 @@
         if (c.closed && !p.closed && c.res === "ok") streak[c.ansTeam] = (streak[c.ansTeam] || 0) + 1;
         if (c.ans !== p.ans && c.tries > 0 && p.ids === n.ids) streak[c.tries === 1 ? c.team : p.ansTeam] = 0;
       }
-      s.teamIds.forEach(function (t) { var b = box(t); if (b && streak[t] >= 3 && !s.ended) { b.classList.add("hot"); b.querySelector("span").textContent = "Team " + t + ", " + streak[t] + " seri!"; } });
+      s.teamIds.forEach(function (t) { var b = box(t); if (b && streak[t] >= 3 && !s.ended) { b.classList.add("hot"); if (s.teamIds.length < 3) b.querySelector("span").textContent = "Team " + t + ", " + streak[t] + " seri!"; } });
       if (quiet || !p) return;
       var decks = Array.prototype.slice.call(document.querySelectorAll("#app > .deck")), up = s.teamIds.filter(function (t) { return p.scores[t] !== undefined && n.scores[t] > p.scores[t]; }), down = s.teamIds.filter(function (t) { return n.scores[t] < p.scores[t]; });
       var fresh = c && n.key !== p.key && decks.length;
