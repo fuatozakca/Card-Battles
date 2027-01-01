@@ -295,6 +295,188 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "r": "Tavsiye ver"
 },
 {
+"t": "SITUATION",
+"s": "Three students ran 100 m. Ali: 13 seconds. Can: 15 seconds. Emre: 18 seconds.",
+"h": "Ali / fast / in the race",
+"ans": "Ali is the fastest in the race.",
+"r": "En …"
+},
+{
+"t": "SITUATION",
+"s": "The kitchen is 10 m². Your bedroom is 12 m². The living room is 30 m².",
+"h": "living room / big / room / in our house",
+"ans": "The living room is the biggest room in our house.",
+"r": "En …"
+},
+{
+"t": "SITUATION",
+"s": "Everybody in your family cooks, but your grandmother's food is amazing.",
+"h": "my grandmother / good / cook / in the family",
+"ans": "My grandmother is the best cook in the family.",
+"r": "En …"
+},
+{
+"t": "SITUATION",
+"s": "Film A is 90 minutes. Film B is 2 hours. Film C is 3 hours.",
+"h": "Film C / long",
+"ans": "Film C is the longest.",
+"r": "En …"
+},
+{
+"t": "SITUATION",
+"s": "Many accidents happen on Atatürk Street. No other street in the city has more.",
+"h": "Atatürk Street / dangerous / street / in the city",
+"ans": "Atatürk Street is the most dangerous street in the city.",
+"r": "En …"
+},
+{
+"t": "SITUATION",
+"s": "The Maths exam was hard. The English exam was easy. The Science exam was very, very hard.",
+"h": "Science exam / difficult",
+"ans": "The Science exam was the most difficult. / The Science exam was the hardest.",
+"r": "En …"
+},
+{
+"t": "TRANSLATE",
+"s": "Burası şehirdeki en pahalı restoran.",
+"h": "",
+"ans": "This is the most expensive restaurant in the city.",
+"r": ""
+},
+{
+"t": "TRANSLATE",
+"s": "En yakın hastane nerede?",
+"h": "",
+"ans": "Where is the nearest hospital?",
+"r": ""
+},
+{
+"t": "TRANSLATE",
+"s": "Benim çantam seninkinden daha ağır.",
+"h": "",
+"ans": "My bag is heavier than yours.",
+"r": ""
+},
+{
+"t": "TRANSLATE",
+"s": "Bu oda benim için yeterince büyük değil.",
+"h": "",
+"ans": "This room isn't big enough for me.",
+"r": "enough ile"
+},
+{
+"t": "ASK",
+"s": "Answer: \"The cheapest shop is next to the school.\"",
+"h": "where / cheap / shop",
+"ans": "Where is the cheapest shop?",
+"r": "Soruyu sor"
+},
+{
+"t": "ASK",
+"s": "Answer: \"Mert is the fastest in our class.\"",
+"h": "who / fast / your class",
+"ans": "Who is the fastest in your class?",
+"r": "Soruyu sor"
+},
+{
+"t": "CHANGE",
+"s": "\"Istanbul is the biggest city in Turkey.\"",
+"h": "",
+"ans": "Is Istanbul the biggest city in Turkey?",
+"r": "Soru yap"
+},
+{
+"t": "REPLY",
+"s": "Your friend: \"I'm tired. I can't study now!\"",
+"h": "have / break",
+"ans": "Let's have a break.",
+"r": "Öneri yap: Haydi …"
+},
+{
+"t": "REPLY",
+"s": "Your friend: \"I can't carry these bags.\"",
+"h": "carry / bags / for you",
+"ans": "Shall I carry the bags for you?",
+"r": "Öneri yap: … yapayım mı?"
+},
+{
+"t": "REPLY",
+"s": "Your friend: \"It's my mum's birthday next week.\"",
+"h": "buy / flowers",
+"ans": "How about buying flowers?",
+"r": "Öneri yap: … ne dersin?"
+},
+{
+"t": "REVIEW",
+"s": "Look! Your brothers are in the park with a ball.",
+"h": "they / play / football / now",
+"ans": "They are playing football now.",
+"r": ""
+},
+{
+"t": "REVIEW",
+"s": "This is the car of my uncle.",
+"h": "my uncle / car",
+"ans": "This is my uncle's car.",
+"r": ""
+},
+{
+"t": "REVIEW",
+"s": "You have two sisters. These are their bags.",
+"h": "these / my sisters / bags",
+"ans": "These are my sisters' bags.",
+"r": ""
+},
+{
+"t": "REVIEW",
+"s": "There is a sign in the hospital: QUIET, PLEASE.",
+"h": "you / shout / here",
+"ans": "You mustn't shout here.",
+"r": "Yasak"
+},
+{
+"t": "REVIEW",
+"s": "You find a jacket on your chair. You want to know the owner.",
+"h": "whose / jacket",
+"ans": "Whose jacket is this?",
+"r": "Soruyu sor"
+},
+{
+"t": "REVIEW",
+"s": "You are 1.50 m. The basketball team wants players over 1.80 m.",
+"h": "I / tall",
+"ans": "I'm not tall enough.",
+"r": "enough ile"
+},
+{
+"t": "REVIEW",
+"s": "Your friend is late for school every day.",
+"h": "you / get up / early",
+"ans": "You should get up earlier.",
+"r": "Tavsiye ver + karşılaştır"
+},
+{
+"t": "REVIEW",
+"s": "Your phone battery is 2%.",
+"h": "I / charge / my phone",
+"ans": "I have to charge my phone.",
+"r": "Zorunlu"
+},
+{
+"t": "REVIEW",
+"s": "Your friend can't find her pen. You have two pens.",
+"h": "give / you / mine",
+"ans": "I'll give you mine.",
+"r": "Teklif et"
+},
+{
+"t": "REVIEW",
+"s": "You like this jacket very much right now.",
+"h": "I / love / this jacket",
+"ans": "I love this jacket.",
+"r": "-ing yok!"
+},
+{
 "t": "ACTION",
 "a": "STEAL"
 },

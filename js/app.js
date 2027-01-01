@@ -54,9 +54,9 @@
 
   /* Deste genişliği: soru kartı sayısı, aksiyon sayısı, tahmini süre (kart başına ~40-60 sn, paslar dahil; kaba tahmin) */
   var SIZES = [
-    { name: "Kısa", q: 14, a: 4, time: "10–15 dk" },
-    { name: "Orta", q: 26, a: 6, time: "20–30 dk" },
-    { name: "Tam", q: 999, a: 8, time: "30–45 dk" }
+    { name: "Kısa", q: 20, a: 4, time: "15–20 dk" },
+    { name: "Orta", q: 40, a: 6, time: "25–40 dk" },
+    { name: "Tam", q: 999, a: 8, time: "45–60 dk" }
   ];
   function firstQ() { var d = window.CB_DECKS || {}, k = Object.keys(d)[0]; return k ? d[k].cards.filter(function (c) { return c.t !== "ACTION"; }).length : 0; }
   function pickCards(cards, z) {
