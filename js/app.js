@@ -135,7 +135,7 @@
       '<label for="deck">Deste</label><select id="deck">' + opts + "</select>" +
       '<label>Ne kadar sürsün?</label><div class="list">' + SIZES.map(function (z, i) { return '<button class="opt2' + (i === 1 ? " on" : "") + '" data-i="' + i + '"><b>' + z.name + '</b><span>' + Math.min(z.q, firstQ()) + ' soru, ' + z.time + '</span></button>'; }).join("") + '</div>' +
       '<label>Kaç takım?</label><div class="pick"><button class="opt on" data-n="2">2 takım</button><button class="opt" data-n="3">3 takım</button></div>' +
-      '<button id="create" class="big">Yeni oyun aç</button>';
+      '<button id="create" class="big">Yeni oyun aç</button>' + sign();
     var nTeams = 2;
     Array.prototype.forEach.call(document.querySelectorAll(".opt"), function (b) {
       b.onclick = function () { nTeams = +b.dataset.n; Array.prototype.forEach.call(document.querySelectorAll(".opt"), function (x) { x.classList.toggle("on", x === b); }); };
@@ -186,6 +186,7 @@
   function draw() {
     if (!state) return;
     document.body.classList.remove("myturn");
+    document.body.setAttribute("data-table", nowTeam() || "N");
     if (AS_TEACHER) { if (tk === null) return; if (!isTeacher()) { app.innerHTML = '<h1>Bu cihaz öğretmen cihazı değil</h1><p>Öğrenci olarak katılmak için: <a href="' + esc(studentLink()) + '">buraya bas</a>.</p>'; return; } return teacher(); }
     if (params.get("w") === "1") return watch();
     if (!myId || !state.players[myId]) { if ($("jn")) return; return joinForm(); } // yazarken form silinmesin
@@ -193,6 +194,7 @@
   }
 
   var TASK = { SITUATION: "Duruma uygun cümleyi kur", TRANSLATE: "İngilizcesini söyle", ASK: "Bu cevabın sorusunu sor", CHANGE: "Cümleyi değiştir", REPLY: "Arkadaşına cevap ver", REVIEW: "Eski konu: cümleyi kur" };
+  function sign() { return ''; }
   var ACT_NAME = { STEAL: "CATCH" }; // ekranda görünen ad
   function cardHtml(forTeacher) {
     var c = state.cur; if (!c) return state.started ? "" : '<div class="card hidden">İlk kart birazdan açılacak.</div>';
@@ -205,7 +207,7 @@
         '<div class="corner"><span class="task">' + ART.icon(k.t) + esc(TASK[k.t] || k.t) + '</span><span class="pt">' + (c.dbl ? (i + 1) + "/2" : pts) + '</span></div>' +
         '<div class="sit">' + esc(k.s) + '</div>' + (k.h ? '<div class="hint">' + k.h.split(" / ").map(esc).join("<i>/</i>") + '</div>' : "") + (k.r ? '<div class="ban">' + esc(k.r) + '</div>' : "") +
         ((forTeacher || c.shown) ? '<div class="ans"><small>' + (c.shown ? "Hep birlikte söyleyin" : "Cevap (sadece sen görüyorsun)") + '</small>' + k.ans.split(" / ").map(function (x) { return "<div>" + esc(x) + "</div>"; }).join("") + "</div>" : "") +
-        '<div class="corner foot"><span>' + esc(lv) + '</span><span class="flipd">' + ART.icon(k.t) + "</span></div></div></div></div>";
+        '<div class="corner foot"><span>' + esc(lv) + '</span><span class="by">Fuat Özakça</span><span class="flipd">' + ART.icon(k.t) + "</span></div></div></div></div>";
     }).join("");
   }
   function pname(pid) { return state.players[pid] ? state.players[pid].name : "—"; }
@@ -298,7 +300,7 @@
   }
   function finalHtml() {
     var T = L.tables(state), tie = T.teams.length > 1 && T.teams[0].score === T.teams[1].score;
-    return '<div class="win" style="color:' + (tie ? "inherit" : "var(--" + T.teams[0].id + ")") + '">' + (tie ? "Berabere!" : "Team " + T.teams[0].id + " kazandı!") + "</div>" + plTable(LG.rank(T.players)) + (state.cls ? '<a class="big link" href="' + esc(classLink(state.cls.id) + "&l=1") + '">Dönem ligine bak</a>' : "");
+    return '<div class="win" style="color:' + (tie ? "inherit" : "var(--" + T.teams[0].id + ")") + '">' + (tie ? "Berabere!" : "Team " + T.teams[0].id + " kazandı!") + "</div>" + plTable(LG.rank(T.players)) + (state.cls ? '<a class="big link" href="' + esc(classLink(state.cls.id) + "&l=1") + '">Dönem ligine bak</a>' : "") + sign();
   }
 
   function joinForm() {
@@ -313,7 +315,7 @@
         (list ? '<label>Adına bas</label><div class="names">' + ks.map(function (k) { return '<button data-p="' + esc(k) + '" class="' + (k === pick ? "on" : "") + (state.players[k] ? " in" : "") + '">' + esc(roster[k].name) + "</button>"; }).join("") + '<button id="oth" class="oth">Adım yok</button></div>'
           : '<label for="nm">Adın</label><input id="nm" maxlength="24" autocomplete="off" placeholder="Adını yaz">') +
         '<label>Takımın</label><div class="pick">' + teams.map(function (t) { return '<button class="opt' + (t === team ? " on" : "") + '" data-t="' + t + '">Team ' + t + "</button>"; }).join("") + "</div>" +
-        '<button id="jn" class="big">Katıl</button></div></div></div>';
+        '<button id="jn" class="big">Katıl</button></div></div></div>' + sign();
       if ($("nm")) { $("nm").value = typed; $("nm").oninput = function () { typed = $("nm").value; }; }
       bind("oth", function () { other = true; pick = null; form(); $("nm").focus(); });
       Array.prototype.forEach.call(document.querySelectorAll("[data-p]"), function (b) { b.onclick = function () {
