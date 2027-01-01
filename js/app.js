@@ -89,6 +89,7 @@
   function render() {
     if (!state) return;
     if (AS_TEACHER) { if (tk === null) return; if (!isTeacher()) { app.innerHTML = '<div class="box"><h2>Bu cihaz öğretmen cihazı değil</h2><p>Öğrenci olarak katılmak için: <a href="' + esc(studentLink()) + '">buraya bas</a>.</p></div>'; return; } return teacher(); }
+    if (params.get("w") === "1") return watch();
     if (!myId || !state.players[myId]) return joinForm();
     student();
   }
@@ -178,6 +179,11 @@
     };
   }
 
+  function watch() {
+    var T = L.tables(state);
+    app.innerHTML = '<div class="top"><b>İzleyici</b> · ' + esc(state.deck) + ' · destede kalan: ' + (state.order.length - state.pos) + '</div>' + scoreHtml() + whoLine() + cardHtml(false) +
+      '<div class="box"><h3>Bireysel</h3><table><tr><th>İsim</th><th>Puan</th><th>Kart</th></tr>' + T.players.map(function (p) { return "<tr><td>" + esc(p.name) + " (" + p.team + ")</td><td>" + p.score + "</td><td>" + p.cards + "</td></tr>"; }).join("") + "</table></div>";
+  }
   function student() {
     var c = state.cur, me = state.players[myId], mine = c && c.type === "q" && !c.closed && c.ans === myId;
     var drawMe = myTurnToDraw();

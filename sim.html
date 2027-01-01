@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Card Battle · Simülasyon</title><link rel="stylesheet" href="style.css">
+<style>#log{font:13px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:55vh;overflow:auto}.ok{color:#15803d}.bad{color:#b91c1c}</style></head>
+<body><div id="app">
+<div class="box"><h1>Simülasyon</h1><p class="mut small">Gerçek Firebase'de 5'e 6 bir oyun oynatır. Hoca butonlarına program basar.</p>
+<label>Hız (adım arası, saniye)</label><select id="sp"><option value="300">0,3</option><option value="800" selected>0,8</option><option value="1500">1,5</option></select>
+<button id="go" class="big">Başlat</button><div id="watch" class="small"></div></div>
+<div class="scores" id="sc"></div><div class="box"><div id="stat"></div><div id="log"></div></div><div id="fin"></div></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="js/logic.js"></script><script src="js/db.js"></script><script src="decks/a2-superlative.js"></script>
+<script>
+(function(){
+var L=window.CBLogic,db=window.CB_DB,$=function(i){return document.getElementById(i)};
+var A=["Ali","Ayşe","Can","Deniz","Emre"],B=["Furkan","Gizem","Hasan","İrem","Kerem","Leyla"];
+function rid(n){var a="ABCDEFGHJKMNPQRSTUVWXYZ23456789",s="";for(var i=0;i<n;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+var room,state,logN=0,errs=[];
+function log(t,c){var d=document.createElement("div");if(c)d.className=c;d.textContent=(++logN)+". "+t;$("log").appendChild(d);$("log").scrollTop=1e9}
+function act(a){return new Promise(function(res){db.transaction("rooms/"+room+"/state",function(cur){if(cur==null)return cur;return JSON.stringify(L.reduce(JSON.parse(cur),a))},function(ok){if(!ok)errs.push("yazılamadı: "+a.type);res()})})}
+function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function nm(p){return state.players[p]?state.players[p].name:p}
+function sc(){$("sc").innerHTML=state.teamIds.map(function(t){return'<div class="sc t'+t+'"><span>TEAM '+t+'</span><b>'+state.teams[t].score+'</b></div>'}).join("")}
+function check(prev){ // kural kontrolleri
+ Object.keys(state.teams).forEach(function(t){if(state.teams[t].score<0)errs.push("eksi takım puanı")});
+}
+$("go").onclick=async function(){
+ $("go").disabled=true;var sp=+$("sp").value;room=rid(4);
+ var d=window.CB_DECKS["a2-superlative"];
+ await new Promise(function(r){db.set("rooms/"+room+"/state",JSON.stringify(L.newGame({cards:d.cards,deckName:d.title+" (simülasyon)",teams:["A","B"]})),r)});
+ var w=location.origin+location.pathname.replace("sim.html","")+"?r="+room+"&w=1";
+ $("watch").innerHTML='Oda: <b>'+room+'</b> · Telefondan canlı izle: <a href="'+w+'">'+w+'</a>';
+ db.on("rooms/"+room+"/state",function(v){if(v){state=JSON.parse(v);sc()}});
+ for(var i=0;i<A.length;i++)await act({type:"join",pid:"a"+i,name:A[i],team:"A"});
+ for(i=0;i<B.length;i++)await act({type:"join",pid:"b"+i,name:B[i],team:"B"});
+ log("11 oyuncu katıldı (A 5, B 6).");await wait(sp);
+ await act({type:"start"});log("Oyun başladı. Kurayla ilk takım: TEAM "+state.teamIds[state.turn]);
+ var seen={},steps=0;
+ while(!state.ended&&steps<600){steps++;await wait(sp);
+  var c=state.cur;
+  if(!c||c.closed){var before=JSON.stringify(state.teams);await act({type:"draw"});c=state.cur;if(!c)continue;
+   if(c.type==="act")log(nm(c.drawer)+" (TEAM "+c.team+") → "+c.a+": "+c.text+"  ["+JSON.stringify(state.teams).replace(/"score":/g,"").replace(/[{}"]/g,"")+"]");
+   else{c.ids.forEach(function(id){seen[id]=(seen[id]||0)+1});var k=state.cards[c.ids[0]];log(nm(c.drawer)+" (TEAM "+c.team+") çekti"+(c.dbl?" · DOUBLE (2 kart)":"")+": "+k.t+" — "+k.s)}
+   continue}
+  var r=Math.random(),first=c.ans===c.drawer&&c.tries===0;
+  if(c.tries>=5){await act({type:"show"});log("   5 pastan sonra hoca cevabı gösterdi: "+state.cards[c.ids[0]].ans,"bad");continue}
+  if(c.dbl&&first&&r<0.3){await act({type:"half"});log("   "+nm(c.drawer)+" ilkini bildi, ikinciyi bilemedi → pas "+nm(state.cur.ans))}
+  else if(r<(first?0.6:0.5)){var who=c.ans,pts=state.players[who].score;await act({type:"ok"});log("   "+nm(who)+" bildi ✔ (+"+(state.players[who].score-pts)+" bireysel) · A "+state.teams.A.score+" – B "+state.teams.B.score,"ok")}
+  else{var p=nm(c.ans);await act({type:"no",by:"teacher"});log("   "+p+" bilemedi → pas: "+nm(state.cur.ans)+" (TEAM "+state.cur.ansTeam+")","bad")}
+  check();
+ }
+ var q=state.cards.map(function(k,i){return k.t!=="ACTION"?i:-1}).filter(function(i){return i>=0});
+ var miss=q.filter(function(i){return !seen[i]}),dup=q.filter(function(i){return seen[i]>1});
+ log("OYUN BİTTİ. "+steps+" adım.");
+ log("Soru kartları: "+q.length+" · çıkan: "+(q.length-miss.length)+" · hiç çıkmayan: "+miss.length+" · iki kez çıkan: "+dup.length,miss.length||dup.length?"bad":"ok");
+ log(errs.length?("Hatalar: "+errs.join(", ")):"Kural hatası yok.",errs.length?"bad":"ok");
+ var T=L.tables(state);
+ $("fin").innerHTML='<div class="box"><h2>Sonuç</h2>'+T.teams.map(function(t,i){return"<div>"+(i+1)+". TEAM "+t.id+" — <b>"+t.score+"</b></div>"}).join("")+'<h3>Bireysel</h3><table><tr><th>#</th><th>İsim</th><th>Puan</th><th>Kart</th></tr>'+T.players.map(function(p,i){return"<tr><td>"+(i+1)+"</td><td>"+p.name+" ("+p.team+")</td><td>"+p.score+"</td><td>"+p.cards+"</td></tr>"}).join("")+"</table></div>";
+};
+})();
+</script></body></html>
