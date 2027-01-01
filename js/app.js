@@ -52,6 +52,31 @@
   var toastT;
   function toast(msg) { var t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toastT); toastT = setTimeout(function () { t.style.display = "none"; }, 2500); }
 
+  /* Deste genişliği: soru kartı sayısı, aksiyon sayısı, tahmini süre (kart başına ~40-60 sn, paslar dahil; kaba tahmin) */
+  var SIZES = [
+    { name: "Kısa", q: 14, a: 4, time: "10–15 dk" },
+    { name: "Orta", q: 26, a: 6, time: "20–30 dk" },
+    { name: "Tam", q: 999, a: 8, time: "30–45 dk" }
+  ];
+  function firstQ() { var d = window.CB_DECKS || {}, k = Object.keys(d)[0]; return k ? d[k].cards.filter(function (c) { return c.t !== "ACTION"; }).length : 0; }
+  function pickCards(cards, z) {
+    var qs = cards.filter(function (c) { return c.t !== "ACTION"; }), acts = cards.filter(function (c) { return c.t === "ACTION"; });
+    var nq = Math.min(z.q, qs.length);
+    // her kart tipinden oranına göre rastgele seç
+    var byType = {}; qs.forEach(function (c) { (byType[c.t] = byType[c.t] || []).push(c); });
+    var out = [], types = Object.keys(byType);
+    types.forEach(function (t) { byType[t].sort(function () { return Math.random() - 0.5; }); });
+    var want = {}, tot = 0;
+    types.forEach(function (t) { want[t] = Math.floor(byType[t].length * nq / qs.length); tot += want[t]; });
+    types.slice().sort(function (a, b) { return (byType[b].length * nq / qs.length - want[b]) - (byType[a].length * nq / qs.length - want[a]); })
+      .forEach(function (t) { if (tot < nq && want[t] < byType[t].length) { want[t]++; tot++; } });
+    types.forEach(function (t) { out = out.concat(byType[t].slice(0, want[t])); });
+    // aksiyonlar: önce her türden bir tane (DOUBLE dahil), sonra kalanlar
+    var seenA = {}, first = [], rest = [];
+    acts.forEach(function (c) { if (!seenA[c.a]) { seenA[c.a] = 1; first.push(c); } else rest.push(c); });
+    return out.concat(first.concat(rest).slice(0, z.a));
+  }
+
   /* ---------- başlangıç ---------- */
   if (!ROOM) return home();
   db.on("rooms/" + ROOM + "/tk", function (v) { tk = v; render(); });
@@ -68,6 +93,7 @@
     app.innerHTML =
       '<div class="box"><h1>Card Battle</h1><p class="mut">Öğretmen ekranı: yeni oyun aç.</p>' +
       '<label>Deste</label><select id="deck">' + opts + "</select>" +
+      '<label>Deste genişliği</label><div class="row" id="sz">' + SIZES.map(function (z, i) { return '<button class="opt2' + (i === 1 ? " on" : "") + '" data-i="' + i + '">' + z.name + '<br><span class="small">' + Math.min(z.q, firstQ()) + ' soru · ' + z.time + '</span></button>'; }).join("") + '</div>' +
       '<label>Takım sayısı</label><div class="row"><button class="opt on" data-n="2">2 takım</button><button class="opt" data-n="3">3 takım</button></div>' +
       '<button id="create" class="big">Yeni oyun aç</button>' +
       '<p class="mut small">Öğrenciler giriş yapmaz; sana verilen linkle katılırlar.</p></div>';
@@ -75,10 +101,16 @@
     Array.prototype.forEach.call(document.querySelectorAll(".opt"), function (b) {
       b.onclick = function () { nTeams = +b.dataset.n; Array.prototype.forEach.call(document.querySelectorAll(".opt"), function (x) { x.classList.toggle("on", x === b); }); };
     });
+    var sizeI = 1;
+    Array.prototype.forEach.call(document.querySelectorAll(".opt2"), function (b) {
+      b.onclick = function () { sizeI = +b.dataset.i; Array.prototype.forEach.call(document.querySelectorAll(".opt2"), function (x) { x.classList.toggle("on", x === b); }); };
+    });
     $("create").onclick = function () {
-      var k = $("deck").value, d = decks[k]; if (!d) return;
+      var k = $("deck").value, d0 = decks[k]; if (!d0) return;
+      var d = { title: d0.title, cards: pickCards(d0.cards, SIZES[sizeI]) };
       var code = rid(4), key = rid(16);
-      var s = L.newGame({ cards: d.cards, deckName: d.title, teams: ["A", "B", "C"].slice(0, nTeams) });
+      var s = L.newGame({ cards: d.cards, deckName: d.title + " · " + SIZES[sizeI].name, teams: ["A", "B", "C"].slice(0, nTeams) });
+      s.est = SIZES[sizeI].time;
       lsSet("cb_tk_" + code, key);
       db.set("rooms/" + code + "/tk", key);
       db.set("rooms/" + code + "/state", JSON.stringify(s), function () { location.href = baseUrl() + "?r=" + code + "&t=1"; });
@@ -138,7 +170,7 @@
     }).join("");
     app.innerHTML =
       '<div class="top"><div><b>Kod: ' + esc(ROOM) + '</b> · ' + esc(s.deck) + '</div><div class="small mut">Öğrenci linki: <span id="lnk">' + esc(studentLink()) + '</span> <button class="mini" id="b-copy">Kopyala</button></div></div>' +
-      scoreHtml() + whoLine() + cardHtml(true) + '<div class="btns">' + btns + "</div>" +
+      scoreHtml() + (s.started ? "" : infoLine()) + whoLine() + cardHtml(true) + '<div class="btns">' + btns + "</div>" +
       (s.started ? '<div class="row2"><button id="b-undo" class="sec">Geri al</button>' + (s.ended ? "" : '<button id="b-end" class="sec">Oyunu bitir</button>') + "</div>" : "") +
       (s.ended ? finalHtml() : "") +
       '<details class="box"' + (s.started ? "" : " open") + '><summary>Oyuncular (' + Object.keys(s.players).length + ')</summary><div class="tcols">' + players + '</div>' +
@@ -155,6 +187,11 @@
     $("nt").onchange = function () { lastTeam = $("nt").value; };
     bind("b-add", function () { var t = $("nt").value; lastTeam = t; $("np").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (n) { act({ type: "join", pid: "np_" + rid(6), name: n, team: t, noPhone: true }); }); });
     Array.prototype.forEach.call(document.querySelectorAll("[data-gone]"), function (b) { b.onclick = function () { act({ type: "gone", pid: b.dataset.gone }); }; });
+  }
+  function infoLine() {
+    var nq = state.cards.filter(function (c) { return c.t !== "ACTION"; }).length, np = Object.keys(state.players).length;
+    return '<div class="box small">Deste: <b>' + nq + '</b> soru + ' + (state.cards.length - nq) + ' aksiyon' + (state.est ? ' · tahmini süre <b>' + esc(state.est) + '</b>' : "") +
+      (np ? ' · kişi başı yaklaşık <b>' + Math.max(1, Math.round(nq / np)) + '</b> kart çekiş' : "") + '</div>';
   }
   var endArmed = 0;
   function confirmBox() { var now = Date.now(); if (now - endArmed < 4000) return true; endArmed = now; toast("Bitirmek için bir kez daha bas."); return false; }
