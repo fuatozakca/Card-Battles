@@ -296,7 +296,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "SITUATION",
-"s": "Three students ran 100 m. Ali: 13 seconds. Can: 15 seconds. Emre: 18 seconds.",
+"s": "Three students are in a 100 m race. Ali: 13 seconds. Can: 15 seconds. Emre: 18 seconds.",
 "h": "Ali / fast / in the race",
 "ans": "Ali is the fastest in the race.",
 "r": "En …"
