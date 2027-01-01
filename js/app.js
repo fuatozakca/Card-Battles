@@ -34,8 +34,8 @@
 
   /* ---------- veri katmanı ---------- */
   function act(action) {
-    if (action.type !== "join" && action.type !== "no" && !isTeacher()) { if (!(action.type === "draw" && myTurnToDraw())) return; }
-    var turnAct = /^(draw|ok|no|half|foul|show)$/.test(action.type), at = state ? state.seq : null;
+    if (action.type !== "join" && action.type !== "no" && action.type !== "got" && !isTeacher()) { if (!(action.type === "draw" && myTurnToDraw())) return; }
+    var turnAct = /^(draw|ok|no|half|foul|show|got)$/.test(action.type), at = state ? state.seq : null;
     if (turnAct && Date.now() - lastMove < 450) return; // çift dokunma
     if (turnAct) lastMove = Date.now();
     var before = state ? JSON.stringify(state) : null;
@@ -78,7 +78,8 @@
     { name: "Tam", q: 999, a: 8, time: "45–60 dk" }
   ];
   function firstQ(key) { var d = window.CB_DECKS || {}, k = key || Object.keys(d)[0]; return k ? d[k].cards.filter(function (c) { return c.t !== "ACTION"; }).length : 0; }
-  function pickCards(cards, z) {
+  function pickCards(cards, z, calm) {
+    if (calm) { cards = cards.filter(function (c) { return !L.isCrew(c); }); z = { q: z.q, a: 0 }; } // tekrar modunda aksiyon ve ekip kartı yok
     var qs = cards.filter(function (c) { return c.t !== "ACTION"; }), acts = cards.filter(function (c) { return c.t === "ACTION"; });
     var nq = Math.min(z.q, qs.length);
     // her kart tipinden oranına göre rastgele seç
@@ -115,7 +116,7 @@
   /* oyun bitince sonucu sınıfın ligine yazar; "Geri al" ile oyun yeniden açılırsa kaydı siler */
   function syncLeague() {
     if (!state || !state.cls || !isTeacher()) return;
-    var want = state.ended ? JSON.stringify(LG.result(state)) : "";
+    var want = state.ended ? JSON.stringify(LG.result(state, window.CBTopic)) : "";
     if (want === lastSaved) return; lastSaved = want;
     db.transaction("classes/" + state.cls.id + "/games", function (g) { g = g || {}; if (want) g[ROOM] = JSON.parse(want); else delete g[ROOM]; return g; });
   }
@@ -134,9 +135,13 @@
       '<p id="cgo"></p>' +
       '<label for="deck">Deste</label><select id="deck">' + opts + "</select>" +
       '<label>Ne kadar sürsün?</label><div class="list">' + SIZES.map(function (z, i) { return '<button class="opt2' + (i === 1 ? " on" : "") + '" data-i="' + i + '"><b>' + z.name + '</b><span>' + Math.min(z.q, firstQ()) + ' soru, ' + z.time + '</span></button>'; }).join("") + '</div>' +
-      '<label>Kaç takım?</label><div class="pick"><button class="opt on" data-n="2">2 takım</button><button class="opt" data-n="3">3 takım</button><button class="opt" data-n="4">4 takım</button></div>' +
+      '<label>Nasıl oynansın?</label><div class="pick"><button class="mod on" data-m="">Yarışma</button><button class="mod" data-m="1">Tekrar modu</button></div><p id="modp" class="mut small"></p>' +
+      '<div id="tmb"><label>Kaç takım?</label><div class="pick"><button class="opt on" data-n="2">2 takım</button><button class="opt" data-n="3">3 takım</button><button class="opt" data-n="4">4 takım</button></div></div>' +
       '<button id="create" class="big">Yeni oyun aç</button>' + sign();
     $("deck").onchange = function () { var n = firstQ($("deck").value); Array.prototype.forEach.call(document.querySelectorAll(".opt2"), function (b) { var z = SIZES[+b.dataset.i]; b.querySelector("span").textContent = Math.min(z.q, n) + " soru, " + z.time; }); };
+    var calm = false;
+    function modUi() { $("tmb").style.display = calm ? "none" : ""; $("modp").textContent = calm ? "Takım ve puan yok. Bilemeyen doğru cümleyi okur, kart sonra yine ona gelir." : ""; }
+    each(".mod", function (b) { calm = !!b.dataset.m; each(".mod", null, function (x) { x.classList.toggle("on", x === b); }); modUi(); });
     var nTeams = 2;
     Array.prototype.forEach.call(document.querySelectorAll(".opt"), function (b) {
       b.onclick = function () { nTeams = +b.dataset.n; Array.prototype.forEach.call(document.querySelectorAll(".opt"), function (x) { x.classList.toggle("on", x === b); }); };
@@ -158,9 +163,9 @@
     };
     function openRoom(cls) {
       var k = $("deck").value, d0 = decks[k]; if (!d0) return;
-      var d = { title: d0.title, cards: pickCards(d0.cards, SIZES[sizeI]) };
+      var d = { title: d0.title, cards: pickCards(d0.cards, SIZES[sizeI], calm) };
       var code = rid(cls ? 6 : 4), key = (cls && lsGet("cb_ck_" + cls.id)) || rid(16);
-      var s = L.newGame({ cards: d.cards, deckName: d.title + " · " + SIZES[sizeI].name, teams: ["A", "B", "C", "D"].slice(0, nTeams) });
+      var s = L.newGame({ cards: d.cards, deckName: d.title + " · " + SIZES[sizeI].name, teams: calm ? ["A"] : ["A", "B", "C", "D"].slice(0, nTeams), calm: calm });
       s.est = SIZES[sizeI].time; s.sizeI = sizeI; s.deckKey = k; s.fullQ = d0.cards.filter(function (c) { return c.t !== "ACTION"; }).length;
       s.at = Date.now(); if (cls) s.cls = { id: cls.id, name: cls.name };
       lsSet("cb_tk_" + code, key);
@@ -175,7 +180,7 @@
   /* ---------- çizim ---------- */
   var fxPrev = null;
   function snap() {
-    var c = state.cur, n = { key: state.pos + ":" + (c ? c.type : ""), pos: state.pos, ended: state.ended, closed: !!(c && c.closed), ans: c ? c.ans : null, ansTeam: c ? c.ansTeam : null, tries: c ? c.tries || 0 : 0, ids: c && c.ids ? c.ids.join() : "", scores: {} };
+    var c = state.cur, n = { key: state.pos + ":" + (c ? c.type : ""), pos: state.pos, ended: state.ended, closed: !!(c && c.closed), ans: c ? c.ans : null, ansTeam: c ? c.ansTeam : null, tries: c ? c.tries || 0 : 0, read: !!(c && c.read), ids: c && c.ids ? c.ids.join() : "", scores: {} };
     state.teamIds.forEach(function (t) { n.scores[t] = state.teams[t].score; }); return n;
   }
   function render() {
@@ -183,6 +188,7 @@
     try { FX.before(p, state); } catch (e) {}
     draw();
     try { if (state) { fxPrev = snap(); FX.after(p, fxPrev, state); } } catch (e) {}
+    try { if (state && fxPrev) window.CB_SND.after(p, fxPrev, state); } catch (e) {}
   }
   function draw() {
     if (!state) return;
@@ -221,10 +227,10 @@
     var pts = c.dbl ? (c.tries ? "+3" : "+4") : (c.tries ? "+1" : "+2");
     return c.ids.map(function (id, i) {
       var k = state.cards[id];
-      return '<div class="deck"><div class="card' + (c.closed ? " done" : forTeacher ? " tch" : "") + '"><div class="frame">' +
-        '<div class="top h' + esc(k.t) + '">' + ART.head(k.t) + '<span class="pt">' + (c.dbl ? (i + 1) + "/2" : pts) + '</span></div><div class="task">' + esc(taskLine(k)) + '</div>' +
+      return '<div class="deck"><div class="card' + (c.closed || c.read ? " done" : forTeacher ? " tch" : "") + '"><div class="frame">' +
+        '<div class="top h' + esc(k.t) + '">' + ART.head(k.t) + (c.calm ? (c.again ? '<span class="agn">Tekrar</span>' : "") : '<span class="pt">' + (c.dbl ? (i + 1) + "/2" : pts) + "</span>") + '</div><div class="task">' + esc(taskLine(k)) + '</div>' +
         '<div class="sit' + (k.s.length > 62 ? " long" : "") + '">' + esc(k.s) + '</div>' + (k.h ? '<div class="hint">' + k.h.split(" / ").map(function (w) { return "<span>" + esc(w) + "</span>"; }).join("") + '</div>' : "") +
-        ((forTeacher || c.shown) ? '<div class="ans"><small>' + (c.shown ? "Hep birlikte söyleyin" : "Cevap (sadece sen görüyorsun)") + '</small>' + k.ans.split(" / ").map(function (x) { return "<div>" + esc(x) + "</div>"; }).join("") + "</div>" : "") +
+        ((forTeacher || c.shown) ? '<div class="ans"><small>' + (c.read && !c.closed ? "Doğru cümle" : c.shown ? "Hep birlikte söyleyin" : "Cevap (sadece sen görüyorsun)") + '</small>' + k.ans.split(" / ").map(function (x) { return "<div>" + esc(x) + "</div>"; }).join("") + "</div>" : "") +
         "</div></div></div>";
     }).join("");
   }
@@ -235,6 +241,7 @@
     var sim = L.reduce(state, { type: "draw" }); return sim.cur ? sim.cur.team : "";
   }
   function scoreHtml() {
+    if (state.calm) return '<p class="calm">' + (state.started && !state.ended ? leftTxt() : "Tekrar modu") + "</p>";
     var n = nowTeam();
     var many = state.teamIds.length > 2;
     return '<div class="scores' + (many ? " many" : "") + '">' + state.teamIds.map(function (t) { return '<div class="sc t' + t + (t === n ? " now" : "") + '"><span>' + (many ? "" : "Team ") + t + '</span><b>' + state.teams[t].score + "</b></div>"; }).join("") + "</div>";
@@ -243,8 +250,9 @@
     var c = state.cur;
     if (state.ended) return "";
     if (!state.started) return '<div class="turn">Oyun birazdan başlıyor</div>';
-    var done = c && c.type === "q" && c.closed ? (c.res === "ok" ? esc(pname(c.ans)) + " bildi. " : "Cevap gösterildi. ") : "";
+    var done = c && c.type === "q" && c.closed ? (c.res === "ok" ? esc(pname(c.ans)) + " bildi. " : c.calm ? (c.again < 2 ? "Bu cümle sonra yine gelecek. " : "Bu cümle tekrar listesine girdi. ") : "Cevap gösterildi. ") : "";
     if (!c || c.closed) return '<div class="turn">' + (done || "") + (nextDrawerName() ? '<small>Sıradaki kartı ' + esc(nextDrawerName()) + " çekecek.</small>" : "") + "</div>";
+    if (c.read) return '<div class="turn">' + esc(pname(c.ans)) + " doğrusunu okuyor</div>";
     if (c.crew) return '<div class="turn">' + esc(pname(c.ans)) + " tahmin ediyor<small>" + (c.own ? esc(pname(c.tell)) + (state.cards[c.ids[0]].t === "TABOO" ? " anlatıyor." : " çiziyor.") + (AS_TEACHER && state.players[c.tell] && state.players[c.tell].noPhone ? " Kartı ona telefonundan göster." : "") : "Yeniden anlatmak yok.") + "</small></div>";
     return '<div class="turn">' + esc(pname(c.ans)) + " cevaplıyor" + (c.dbl ? "<small>DOUBLE: iki kart birden, " + (c.tries ? "+3" : "+4") + " puan</small>" : "") + "</div>";
   }
@@ -258,29 +266,35 @@
     else if (!c || c.closed) btns = '<button id="b-draw" class="big wide">Kart çek</button>';
     else if (c.dbl && c.ans === c.drawer && c.tries === 0) btns = '<button id="b-ok" class="big g">İkisi de doğru</button><button id="b-no" class="big r">İlki yanlış</button><button id="b-half" class="big wide">Sadece ilki doğru</button><button id="b-show" class="sec">Cevabı herkese göster</button>';
     else if (c.dbl) btns = '<button id="b-ok" class="big g">İkisini de bildi</button><button id="b-no" class="big r">Bilemedi</button><button id="b-show" class="sec">Cevabı herkese göster</button>';
+    else if (c.read) btns = '<button id="b-got" class="big g">Anladı</button><button id="b-lost" class="big r">Anlamadı</button>';
+    else if (c.calm) btns = '<button id="b-ok" class="big g">Bildi</button><button id="b-no" class="big r">Bilemedi</button>';
     else if (c.crew && c.own) btns = '<button id="b-ok" class="big g">Bildi</button><button id="b-no" class="big r">Bilemedi</button><button id="b-foul" class="sec half">' + (s.cards[c.ids[0]].t === "TABOO" ? "Yasak kelime dedi" : "Çizerken konuştu") + '</button><button id="b-show" class="sec half">Cevabı göster</button>';
     else btns = '<button id="b-ok" class="big g">Bildi</button><button id="b-no" class="big r">Bilemedi</button><button id="b-show" class="sec">Cevabı herkese göster</button>';
     var players = s.teamIds.map(function (t) {
-      return '<div class="tcol"><h3><i class="dot t' + t + '"></i>Team ' + t + "</h3>" + s.queue[t].map(function (p) { var P = s.players[p]; return '<div class="pl' + (P.gone ? " gone" : "") + '"><span>' + esc(P.name) + (P.noPhone ? " (telefonsuz)" : "") + ", " + P.score + '</span><button class="mini" data-gone="' + esc(p) + '">' + (P.gone ? "geri" : "çıktı") + "</button></div>"; }).join("") + "</div>";
+      return '<div class="tcol"><h3>' + (s.calm ? "" : '<i class="dot t' + t + '"></i>Team ' + t) + "</h3>" + s.queue[t].map(function (p) { var P = s.players[p]; return '<div class="pl' + (P.gone ? " gone" : "") + '"><span>' + esc(P.name) + (P.noPhone ? " (telefonsuz)" : "") + (s.calm ? "" : ", " + P.score) + '</span><button class="mini" data-gone="' + esc(p) + '">' + (P.gone ? "geri" : "çıktı") + "</button></div>"; }).join("") + "</div>";
     }).join("");
     app.innerHTML =
       scoreHtml() + 
       (s.started ? "" : '<h2>Öğrenciler bu linkle katılır</h2>' + (s.cls ? '<p class="mut">Sınıfın sabit linki. Gruba bir kez at, her oyunda aynısı açılır.</p>' : "") + '<p id="lnk" style="overflow-wrap:anywhere">' + esc(studentLink()) + '</p><button class="big" id="b-copy">Linki kopyala</button>' + infoLine()) +
       (s.started ? whoLine() + cardHtml(true) : "") + '<div class="btns">' + btns + "</div>" +
       (s.started ? '<div class="row2"><button id="b-undo" class="sec">Geri al</button>' + (s.ended ? "" : '<span class="left">' + leftTxt() + "</span>") + (s.ended ? "" : '<button id="b-end" class="sec">Oyunu bitir</button>') + "</div>" : "") +
-      (s.ended ? finalHtml() + '<p><a href="' + esc(q("")) + '">Yeni oyun aç</a></p>' : "") +
+      (s.ended ? finalHtml() + needHtml() + '<p><a href="' + esc(q("")) + '">Yeni oyun aç</a></p>' : "") +
       '<details id="pls" class="sheet"' + (open ? " open" : "") + '><summary>Oyuncular (' + Object.keys(s.players).length + ')</summary><div class="tcols">' + players + '</div>' +
-      '<p class="small mut">' + esc((s.cls ? s.cls.name + ", " : "") + s.deck) + ". Oda kodu " + esc(ROOM) + "</p>" + '<div class="add"><input id="np" placeholder="Telefonsuz öğrenci: Ali, Ece"><select id="nt">' + s.teamIds.map(function (t) { return "<option" + (t === lastTeam ? " selected" : "") + ">" + t + "</option>"; }).join("") + '</select><button id="b-add" class="mini">Ekle</button></div>' + rosterBtns() + '</details>';
+      '<p class="small mut">' + esc((s.cls ? s.cls.name + ", " : "") + s.deck) + ". Oda kodu " + esc(ROOM) + "</p>" + '<button id="b-snd" class="mini">' + (window.CB_SND.on() ? "Sesi kapat" : "Sesi aç") + "</button>" + '<div class="add"><input id="np" placeholder="Telefonsuz öğrenci: Ali, Ece"><select id="nt"' + (s.calm ? ' style="display:none"' : "") + '>' + s.teamIds.map(function (t) { return "<option" + (t === lastTeam ? " selected" : "") + ">" + t + "</option>"; }).join("") + '</select><button id="b-add" class="mini">Ekle</button></div>' + rosterBtns() + '</details>';
     if (npVal) $("np").value = npVal; if (npFocus) $("np").focus();
     bind("b-start", function () { if (!Object.keys(s.players).length) { toast("Önce öğrenciler katılsın."); return; } act({ type: "start" }); });
     bind("b-draw", function () { act({ type: "draw" }); });
     bind("b-ok", function () { act({ type: "ok" }); });
     bind("b-half", function () { act({ type: "half" }); });
     bind("b-no", function () { act({ type: "no", by: "teacher" }); });
+    bind("b-got", function () { act({ type: "got", yes: 1, by: "teacher" }); });
+    bind("b-lost", function () { act({ type: "got", yes: 0, by: "teacher" }); });
     bind("b-foul", function () { act({ type: "foul" }); });
     bind("b-show", function () { act({ type: "show" }); });
     bind("b-undo", undo);
     bind("b-end", function () { if (confirmBox()) act({ type: "end" }); });
+    bind("b-snd", function () { $("b-snd").textContent = window.CB_SND.toggle() ? "Sesi kapat" : "Sesi aç"; });
+    bind("b-need", function () { copy(needText(), "Liste kopyalandı."); });
     bind("b-copy", function () { copy(studentLink()); });
     $("nt").onchange = function () { lastTeam = $("nt").value; };
     bind("b-add", function () { var t = $("nt").value, names = $("np").value; lastTeam = t; $("np").value = ""; var ns = splitNames(names);
@@ -308,20 +322,39 @@
   }
   function resize(i) {
     var d0 = (window.CB_DECKS || {})[state.deckKey]; if (!d0) return;
-    var cards = pickCards(d0.cards, SIZES[i]);
+    var cards = pickCards(d0.cards, SIZES[i], state.calm);
     db.transaction("rooms/" + ROOM + "/state", function (cur) {
       if (cur == null) return cur; var s = JSON.parse(cur); if (s.started) return cur;
       s.cards = cards; s.sizeI = i; s.est = SIZES[i].time; s.deck = d0.title + " · " + SIZES[i].name; return JSON.stringify(s);
     });
   }
   var endArmed = 0;
-  function confirmBox() { var now = Date.now(); if (now - endArmed < 4000) return true; endArmed = now; var b = L.behind(state); toast((b.length && (!state.cur || state.cur.closed) ? "Team " + b.join(", ") + " 1 kart eksik çekti. " : "") + "Bitirmek için bir kez daha bas."); return false; }
-  function leftTxt() { var n = state.order.length - state.pos; return n ? n + " kart kaldı" : "Son kart"; }
+  function confirmBox() { var now = Date.now(); if (now - endArmed < 4000) return true; endArmed = now; var b = L.behind(state); toast((!state.calm && b.length && (!state.cur || state.cur.closed) ? "Team " + b.join(", ") + " 1 kart eksik çekti. " : "") + "Bitirmek için bir kez daha bas."); return false; }
+  /* oyun sonu tekrar listesi. Öğrenci sadece kendininkini, hoca herkesinkini görür. */
+  function needHtml(pid) {
+    var all = LG.needs(state, window.CBTopic, pid).filter(function (r) { return r.n > r.ok; }), miss = {}, T = window.CBTopic;
+    (state.log || []).forEach(function (l) { if (!l[2] && (!pid || l[0] === pid)) (miss[l[1]] = miss[l[1]] || {})[l[0]] = 1; });
+    if (!all.length) return pid && !(state.log || []).some(function (l) { return l[0] === pid; }) ? "" : '<div class="sheet need"><h2>' + (pid ? "Sana özel tekrar" : "Tekrar listesi") + "</h2><p>" + (pid ? "Takıldığın cümle olmadı." : "Takılınan cümle olmadı.") + "</p></div>";
+    var h = all.map(function (r) {
+      var ids = Object.keys(miss).filter(function (id) { return T(state.cards[id]) === r.k; });
+      return "<h3>" + esc(r.k) + '</h3><p class="small mut">' + r.n + " denemede " + (r.n - r.ok) + " kez bilinemedi</p>" + ids.map(function (id) {
+        return '<div class="nd">' + esc(state.cards[id].ans.split(" / ")[0]) + (pid ? "" : "<small>" + Object.keys(miss[id]).map(function (p) { return esc(pname(p)); }).join(", ") + "</small>") + "</div>"; }).join("");
+    }).join("");
+    return pid ? '<div class="sheet need"><h2>Sana özel tekrar</h2><p class="small mut">Bu cümleleri evde sesli söyle.</p>' + h + "</div>" :
+      '<details class="sheet need"' + (state.calm ? " open" : "") + "><summary>Tekrar listesi (" + Object.keys(miss).length + ' cümle)</summary><button class="big" id="b-need">Gruba atmak için kopyala</button><p class="small mut">Kopyada isim yazmaz.</p>' + h + "</details>";
+  }
+  function needText() {
+    var T = window.CBTopic, by = {};
+    (state.log || []).forEach(function (l) { if (!l[2]) { var c = state.cards[l[1]]; (by[T(c)] = by[T(c)] || {})[c.ans.split(" / ")[0]] = 1; } });
+    return "Bugünün tekrar cümleleri:\n" + LG.needs(state, T).filter(function (r) { return by[r.k]; }).map(function (r) { return "\n" + r.k + "\n" + Object.keys(by[r.k]).map(function (x) { return "- " + x; }).join("\n"); }).join("\n");
+  }
+  function leftTxt() { var n = state.order.length - state.pos; if (state.calm) Object.keys(state.back || {}).forEach(function (p) { if (state.players[p] && !state.players[p].gone) n += state.back[p].length; }); return n ? n + " kart kaldı" : "Son kart"; }
   function bind(id, f) { var e = $(id); if (e) e.onclick = f; }
   function plTable(rows, games) {
     return '<table><tr><th>#</th><th>İsim</th>' + (games ? "<th>Oyun</th>" : "") + '<th>Kart</th><th>Puan</th></tr>' + rows.map(function (p) { return '<tr' + (p.rank > 1 ? "" : ' class="first"') + '><td>' + p.rank + '</td><td>' + (p.team ? '<i class="dot t' + p.team + '"></i>' : "") + esc(p.name) + "</td>" + (games ? "<td>" + p.games + "</td>" : "") + "<td>" + p.cards + "</td><td>" + p.score + "</td></tr>"; }).join("") + "</table>";
   }
   function finalHtml() {
+    if (state.calm) { var g = (state.log || []).filter(function (l) { return l[2]; }).length; return '<div class="win">Tekrar bitti!</div><p class="calm">' + g + " cümle doğru söylendi." + "</p>"; }
     var T = L.tables(state), tie = T.teams.length > 1 && T.teams[0].score === T.teams[1].score;
     return '<div class="win" style="color:' + (tie ? "inherit" : "var(--" + T.teams[0].id + ")") + '">' + (tie ? "Berabere!" : "Team " + T.teams[0].id + " kazandı!") + "</div>" + plTable(LG.rank(T.players)) + (state.cls ? '<a class="big link" href="' + esc(classLink(state.cls.id) + "&l=1") + '">Dönem ligine bak</a>' : "") + sign();
   }
@@ -337,7 +370,7 @@
       app.innerHTML = '<div class="deck join"><div class="card"><div class="frame"><h1>Oyuna katıl</h1>' + (cls ? "<p>" + esc(cls.name) + "</p>" : "") +
         (list ? '<label>Adına bas</label><div class="names">' + ks.map(function (k) { return '<button data-p="' + esc(k) + '" class="' + (k === pick ? "on" : "") + (state.players[k] ? " in" : "") + '">' + esc(roster[k].name) + "</button>"; }).join("") + '<button id="oth" class="oth">+ Adımı ekle</button></div>'
           : '<label for="nm">Adın</label><input id="nm" maxlength="24" autocomplete="off" placeholder="Adını yaz">') +
-        '<label>Takımın</label><div class="pick">' + teams.map(function (t) { return '<button class="opt' + (t === team ? " on" : "") + '" data-t="' + t + '">Team ' + t + "</button>"; }).join("") + "</div>" +
+        (state.calm ? "" : '<label>Takımın</label><div class="pick">' + teams.map(function (t) { return '<button class="opt' + (t === team ? " on" : "") + '" data-t="' + t + '">Team ' + t + "</button>"; }).join("") + "</div>") +
         '<button id="jn" class="big">Katıl</button></div></div></div>' + sign();
       if ($("nm")) { $("nm").value = typed; $("nm").oninput = function () { typed = $("nm").value; }; }
       bind("oth", function () { other = true; pick = null; form(); $("nm").focus(); });
@@ -366,6 +399,14 @@
       if (!r || asked === r) return; asked = r;
       db.on("rooms/" + r + "/state", function (s) { if (asked !== r) return; var on = !!s && !JSON.parse(s).ended; if (on && !mine() && info && !LEAGUE) return location.replace(q("r=" + r)); if ((on ? r : null) !== live) { live = on ? r : null; show(); } });
     });
+    function needTerm() { // dönem boyunca tekrar ihtiyacı; sadece hoca görür
+      var gs = {}; LG.list(games).forEach(function (g) { if (view === "all" || LG.weekStart(g.at) === +view) gs[g.id] = g; });
+      var line = function (r) { return esc(r.k) + " (" + r.n + " denemede " + (r.n - r.ok) + ")"; }, cls = LG.termNeeds(gs).slice(0, 5), op = $("ndt") && $("ndt").open;
+      var ps = Object.keys(ros).map(function (k) { return { n: ros[k].name, t: LG.termNeeds(gs, k) }; }).filter(function (x) { return x.t.length; }).sort(function (a, b) { return a.n.localeCompare(b.n, "tr"); });
+      if (!LG.list(games).some(function (g) { return (g.players || []).some(function (p) { return p.tops; }); })) return "";
+      return '<details id="ndt" class="sheet"' + (op ? " open" : "") + "><summary>Tekrar ihtiyaçları</summary>" + (cls.length ? "<h3>Sınıf geneli</h3>" + cls.map(function (r) { return "<p>" + line(r) + "</p>"; }).join("") : "<p>Sınıfça takılınan bir konu yok.</p>") +
+        ps.map(function (x) { return "<h3>" + esc(x.n) + "</h3><p>" + x.t.slice(0, 4).map(line).join("<br>") + "</p>"; }).join("") + '<p class="small mut">Bir konu, en az 2 kez ve denemelerin en az yarısında bilinemediyse burada çıkar. Hangi hatayı yaptığını göstermez. Öğrenciler bunu görmez.</p></details>';
+    }
     function day(ms) { return new Date(ms).toLocaleDateString("tr-TR", { day: "numeric", month: "short" }); }
     function show() {
       if (!info) { app.innerHTML = "<h1>Sınıf aranıyor</h1><p>Uzun sürerse linki hocadan tekrar iste.</p>"; return; }
@@ -374,7 +415,8 @@
       app.innerHTML = "<h1>" + esc(info.name) + "</h1>" + (live ? '<a class="big link" href="' + esc(q("r=" + live + (mine() ? "&t=1" : ""))) + '">Devam eden oyuna dön</a>' : "") + (mine() ? '<p><a href="' + esc(q("")) + '">Yeni oyun aç</a></p>' : '<p class="mut">Yeni oyun açılınca bu sayfa kendiliğinden oyuna geçer.</p>') +
         '<div class="tabs"><button data-v="all" class="' + (wk == null ? "on" : "") + '">Dönem</button>' + ws.map(function (w) { return '<button data-v="' + w + '" class="' + (w === wk ? "on" : "") + '">' + day(w) + " – " + day(w + 6.5 * 864e5) + "</button>"; }).join("") + "</div>" +
         (rows.length ? plTable(rows, true) + '<p class="small mut">Eşit puanda daha az kartla alan üstte.</p>' : "<p>Henüz biten oyun yok. İlk oyun bitince tablo burada açılır.</p>") +
-        (gl.length ? "<h2>Oyunlar</h2>" + gl.map(function (g) { return '<div class="pl"><span>' + day(g.at) + ", " + esc(String(g.deck).split(" · ").slice(0, 2).join(" ")) + "<br><b>" + (g.teams || []).map(function (t) { return "Team " + t.id + " " + t.score; }).join(", ") + "</b></span>" + (mine() ? '<button class="mini" data-dg="' + esc(g.id) + '">' + (armed === g.id ? "Emin misin?" : "Sil") + "</button>" : "") + "</div>"; }).join("") : "") +
+        (gl.length ? "<h2>Oyunlar</h2>" + gl.map(function (g) { return '<div class="pl"><span>' + day(g.at) + ", " + esc(String(g.deck).split(" · ").slice(0, 2).join(" ")) + "<br><b>" + (g.calm ? "Tekrar modu" : (g.teams || []).map(function (t) { return "Team " + t.id + " " + t.score; }).join(", ")) + "</b></span>" + (mine() ? '<button class="mini" data-dg="' + esc(g.id) + '">' + (armed === g.id ? "Emin misin?" : "Sil") + "</button>" : "") + "</div>"; }).join("") : "") +
+        (mine() ? needTerm() : "") +
         (mine() ? '<details id="ros" class="sheet"' + (ro ? " open" : "") + "><summary>Öğrenci listesi (" + Object.keys(ros).length + ")</summary>" + Object.keys(ros).sort(function (a, b) { return ros[a].name.localeCompare(ros[b].name, "tr"); }).map(function (k) { return '<div class="pl"><span>' + esc(ros[k].name) + '</span><button class="mini" data-rn="' + esc(k) + '">Adını düzelt</button><button class="mini" data-dr="' + esc(k) + '">' + (armed === k ? "Emin misin?" : "Çıkar") + "</button></div>"; }).join("") +
           '<div class="add"><input id="rn" placeholder="Yeni öğrenci: Ali, Ece"><button class="mini" id="ra">Ekle</button></div></details>' +
           '<h2>Linkler</h2><p>Öğrenci linki: gruba bir kez at, her oyunda aynısı açılır.</p><button class="big" id="lc">Öğrenci linkini kopyala</button><p style="margin-top:20px">Hoca linki: başka cihazdan yönetmek için. Kimseyle paylaşma.</p><button class="sec" id="lk">Hoca linkini kopyala</button>' : "");
@@ -387,12 +429,12 @@
       bind("lc", function () { copy(classLink(CID)); }); bind("lk", function () { copy(classLink(CID) + "&k=" + info.tk); });
     }
   }
-  function each(sel, f) { Array.prototype.forEach.call(document.querySelectorAll(sel), function (b) { b.onclick = function () { f(b); }; }); }
-  function copy(t) { try { navigator.clipboard.writeText(t).then(function () { toast("Link kopyalandı."); }, function () { prompt("Linki kopyala:", t); }); } catch (e) { prompt("Linki kopyala:", t); } }
+  function each(sel, f, now) { Array.prototype.forEach.call(document.querySelectorAll(sel), function (b) { if (now) now(b); else b.onclick = function () { f(b); }; }); }
+  function copy(t, msg) { try { navigator.clipboard.writeText(t).then(function () { toast(msg || "Link kopyalandı."); }, function () { prompt("Linki kopyala:", t); }); } catch (e) { prompt("Linki kopyala:", t); } }
 
   function watch() {
     var T = L.tables(state);
-    app.innerHTML = scoreHtml() + (state.ended ? finalHtml() : whoLine() + cardHtml(false) + (state.started ? '<p class="me">' + leftTxt() + "</p>" : "") + "<h2>Bireysel</h2>" + plTable(LG.rank(T.players)));
+    app.innerHTML = scoreHtml() + (state.ended ? finalHtml() : whoLine() + cardHtml(false) + (state.started ? '<p class="me">' + leftTxt() + "</p>" : "") + (state.calm ? "" : "<h2>Bireysel</h2>" + plTable(LG.rank(T.players))));
   }
   function nextPass() { // bu kart bilinmezse sıra kime geçer
     var c = state.cur; if (!c || c.type !== "q" || c.closed) return null;
@@ -404,13 +446,16 @@
     document.body.classList.toggle("myturn", !!(mine || drawMe || tell));
     document.body.style.setProperty("--turn", "var(--" + me.team + ")");
     var line = tell ? '<div class="turn">Sıra sende!<small>Kimseye gösterme. ' + esc(pname(c.ans)) + " tahmin ediyor.</small></div>" :
+      mine && c.read ? '<div class="turn">Doğrusu bu<small>Cümleyi sesli oku.</small></div>' :
       mine ? '<div class="turn">Sıra sende!<small>' + (c.crew ? (taboo ? "Kelimeyi tahmin et." : "Çizilen cümleyi söyle.") : c.dbl ? "DOUBLE! İki kartı da bil, " + (c.tries ? 3 : 4) + " puan al." : "Kartı sesli oku, tam cümleyle cevap ver.") + "</small></div>" :
       drawMe ? '<div class="turn">Sıra sende!<small>Kartını çek.</small></div>' : whoLine();
-    var ready = on && !mine && !tell && nextPass() === myId;
+    var ready = on && !c.calm && !mine && !tell && nextPass() === myId;
     app.innerHTML = scoreHtml() +
-      (state.ended ? finalHtml() : line + (drawMe ? '<button id="s-draw" class="big" style="margin-bottom:16px">Kart çek</button>' : "") + cardHtml(false) + (mine ? '<button id="s-no" class="big">Bilemedim, sıradakine geçsin</button>' : "") +
-      (ready ? '<p class="ready">Hazır ol, bilemezse sıra sende.</p>' : "")) + '<p class="me"><b>' + esc(me.name) + "</b>, Team " + esc(me.team) + ", " + me.score + " puan</p>";
+      (state.ended ? finalHtml() + needHtml(myId) : line + (drawMe ? '<button id="s-draw" class="big" style="margin-bottom:16px">Kart çek</button>' : "") + cardHtml(false) + (mine && c.read ? '<button id="s-got" class="big">Anladım</button><button id="s-lost" class="sec lost">Anlamadım, tekrar gelsin</button>' : mine ? '<button id="s-no" class="big">' + (c.calm ? "Bilemedim, doğrusunu göster" : "Bilemedim, sıradakine geçsin") + "</button>" : "") +
+      (ready ? '<p class="ready">Hazır ol, bilemezse sıra sende.</p>' : "")) + '<p class="me"><b>' + esc(me.name) + "</b>" + (state.calm ? "" : ", Team " + esc(me.team) + ", " + me.score + " puan") + "</p>";
     bind("s-draw", function () { act({ type: "draw" }); });
+    bind("s-got", function () { act({ type: "got", yes: 1, by: myId }); });
+    bind("s-lost", function () { act({ type: "got", yes: 0, by: myId }); });
     bind("s-no", function () { act({ type: "no", by: myId }); });
   }
 })();

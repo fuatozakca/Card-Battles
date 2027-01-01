@@ -11,7 +11,7 @@
   function table(games, roster, week) {
     var by = {};
     list(games).forEach(function (g) {
-      if (week != null && weekStart(g.at) !== week) return;
+      if (g.calm || (week != null && weekStart(g.at) !== week)) return; // tekrar modu lige yazılmaz
       (g.players || []).forEach(function (p) {
         var r = by[p.pid] = by[p.pid] || { pid: p.pid, name: roster && roster[p.pid] ? roster[p.pid].name : p.name, score: 0, cards: 0, games: 0 };
         r.score += p.score; r.cards += p.cards; r.games += 1;
@@ -20,12 +20,25 @@
     return rank(Object.keys(by).map(function (k) { return by[k]; }));
   }
   function weeks(games) { var s = {}; list(games).forEach(function (g) { s[weekStart(g.at)] = 1; }); return Object.keys(s).map(Number).sort(function (a, b) { return b - a; }); }
-  function result(s) { // biten oyundan lig kaydı; hiç kart görmeyen (çıkmış) yazılmaz
-    return { at: s.at, deck: s.deck, teams: s.teamIds.map(function (t) { return { id: t, score: s.teams[t].score }; }),
-      players: Object.keys(s.players).filter(function (k) { return s.players[k].cards > 0; }).map(function (k) { var p = s.players[k]; return { pid: k, name: p.name, team: p.team, score: p.score, cards: p.cards }; }) };
+  /* konu dökümü: {konu, ok, n} listesi; pid verilirse tek kişi. Kaydı azalan hata sırasıyla döner. */
+  function needs(s, topic, pid) {
+    var by = {};
+    (s.log || []).forEach(function (l) { if (pid && l[0] !== pid) return; var k = topic(s.cards[l[1]]); if (!k) return; var r = by[k] = by[k] || { k: k, ok: 0, n: 0 }; r.n++; r.ok += l[2]; });
+    return sortNeeds(Object.keys(by).map(function (k) { return by[k]; }));
+  }
+  function sortNeeds(a) { return a.sort(function (x, y) { return (y.n - y.ok) - (x.n - x.ok) || x.ok / x.n - y.ok / y.n || x.k.localeCompare(y.k, "tr"); }); }
+  /* dönem boyunca: en az 2 kez ve denemelerinin yarısından çoğunda takıldığı konular */
+  function termNeeds(games, pid) {
+    var by = {};
+    list(games).forEach(function (g) { (g.players || []).forEach(function (p) { if (pid && p.pid !== pid) return; (p.tops || []).forEach(function (t) { var r = by[t.k] = by[t.k] || { k: t.k, ok: 0, n: 0 }; r.ok += t.ok; r.n += t.n; }); }); });
+    return sortNeeds(Object.keys(by).map(function (k) { return by[k]; }).filter(function (r) { var m = r.n - r.ok; return m >= 2 && m * 2 >= r.n; }));
+  }
+  function result(s, topic) { // biten oyundan lig kaydı; hiç kart görmeyen (çıkmış) yazılmaz
+    return { at: s.at, deck: s.deck, calm: !!s.calm, teams: s.calm ? [] : s.teamIds.map(function (t) { return { id: t, score: s.teams[t].score }; }),
+      players: Object.keys(s.players).filter(function (k) { return s.players[k].cards > 0; }).map(function (k) { var p = s.players[k]; return { pid: k, name: p.name, team: p.team, score: p.score, cards: p.cards, tops: topic ? needs(s, topic, k) : [] }; }) };
   }
   function norm(n) { return String(n || "").trim().replace(/\s+/g, " ").toLocaleLowerCase("tr"); }
   function findName(roster, name) { var n = norm(name); return Object.keys(roster || {}).filter(function (k) { return norm(roster[k].name) === n; })[0] || null; }
-  var api = { rank: rank, table: table, weeks: weeks, weekStart: weekStart, list: list, result: result, findName: findName, norm: norm };
+  var api = { rank: rank, table: table, weeks: weeks, weekStart: weekStart, list: list, result: result, needs: needs, termNeeds: termNeeds, findName: findName, norm: norm };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.CBLeague = api;
 })(this);

@@ -39,7 +39,7 @@
       v: 1, deck: opts.deckName || "", cards: opts.cards, order: [], pos: 0,
       teamIds: ids, teams: teams, players: {}, queue: q,
       drawPtr: zero(ids), passPtr: zero(ids), turn: 0,
-      drawn: zero(ids), started: false, ended: false, cur: null, redraw: null, seq: 0
+      drawn: zero(ids), calm: !!opts.calm, back: {}, log: [], started: false, ended: false, cur: null, redraw: null, seq: 0
     };
   }
   function zero(ids) { var o = {}; ids.forEach(function (i) { o[i] = 0; }); return o; }
@@ -77,9 +77,32 @@
     }
     return null;
   }
+  /* deneme kaydı: kim, hangi kart, bildi mi. Ekip kartları konuyu ölçmez, yazılmaz. */
+  function note(s, pid, id, ok) { if (pid && id != null && !isCrew(s.cards[id])) (s.log = s.log || []).push([pid, id, ok ? 1 : 0]); }
+  /* Tekrar modu: puan ve rakip yok. Bilemeyen doğru cümleyi okur; kart sonra yine ona gelir. */
+  function calmDraw(s) {
+    var list = activeIn(s, s.teamIds[0]), pid = null, id = null, k; if (!list.length) return s;
+    s.back = s.back || {};
+    for (k = 0; k < list.length && id === null; k++) {
+      pid = nextFrom(s, s.teamIds[0], "drawPtr"); var b = s.back[pid] || [], due = -1, more = s.pos < s.order.length;
+      b.forEach(function (x, i) { x.w -= 1; if (due < 0 && (x.w <= 0 || !more)) due = i; });
+      if (due >= 0) { id = b[due].id; var again = b[due].n; b.splice(due, 1); if (b.length) s.back[pid] = b; else delete s.back[pid]; }
+      else if (more) { id = nextCard(s, true); again = 0; }
+    }
+    if (id === null) { s.ended = true; s.cur = null; return s; }
+    s.cur = { type: "q", calm: true, again: again, ids: [id], dbl: false, drawer: pid, team: s.teamIds[0], ans: pid, ansTeam: s.teamIds[0], tries: 0, passIdx: 0, closed: false, shown: false, read: false, res: "" };
+    count(s, pid); return s;
+  }
+  A.got = function (s, a) {           // doğru cümleyi okudu: anladım / anlamadım
+    var c = s.cur; if (!c || !c.calm || !c.read || c.closed) return s;
+    if (a.by && a.by !== "teacher" && a.by !== c.ans) return s;
+    if (c.again < 2) (s.back[c.ans] = s.back[c.ans] || []).push({ id: c.ids[0], n: c.again + 1, w: a.yes ? 2 : 1 }); // anlamadıysa bir sonraki turunda, anladıysa iki tur sonra
+    close(s, a.yes ? "got" : "lost"); return s;
+  };
   A.draw = function (s) {
     if (!s.started || s.ended) return s;
     if (s.cur && !s.cur.closed && s.cur.type !== "act") return s;
+    if (s.calm) return calmDraw(s);
     var team, drawer;
     if (s.redraw) { team = s.redraw.team; drawer = s.redraw.pid; s.redraw = null; }
     else {
@@ -149,6 +172,8 @@
   A.ok = function (s, a) {            // öğretmen: Bildi (tek kart) / İkisini de bildi (DOUBLE)
     var c = s.cur; if (!c || c.type !== "q" || c.closed) return s;
     var first = c.ans === c.drawer && c.tries === 0;
+    if (c.calm) { if (c.read) return s; note(s, c.ans, c.ids[0], 1); close(s, "ok"); return s; }
+    if (!c.crew) c.ids.forEach(function (id) { note(s, c.ans, id, 1); });
     if (c.crew) { if (c.own) { award(s, c.tell, 1, 0); award(s, c.ans, 1, 2); } else award(s, c.ans, 1, 1); close(s, "ok"); return s; }
     if (!c.dbl) { if (first) { award(s, c.ans, 2, 2); } else { award(s, c.ans, 1, 1); } close(s, "ok"); return s; }
     if (first) { award(s, c.ans, 4, 4); close(s, "ok"); return s; }
@@ -156,18 +181,20 @@
   };
   A.half = function (s) {             // DOUBLE: çeken ilkini bildi, ikinciyi bilemedi
     var c = s.cur; if (!c || !c.dbl || c.closed || c.ans !== c.drawer || c.tries !== 0) return s;
-    award(s, c.ans, 2, 0); c.firstOk = true; return passOn(s);
+    note(s, c.ans, c.ids[0], 1); note(s, c.ans, c.ids[1], 0); award(s, c.ans, 2, 0); c.firstOk = true; return passOn(s);
   };
   A.no = function (s, a) {            // Bilemedi (öğretmen ya da sırası gelen öğrenci)
     var c = s.cur; if (!c || c.type !== "q" || c.closed) return s;
     if (a.by && a.by !== "teacher" && a.by !== c.ans) return s;
+    if (c.calm) { if (c.read) return s; note(s, c.ans, c.ids[0], 0); c.read = true; c.shown = true; return s; }
+    if (!c.dbl || (c.ans === c.drawer && c.tries === 0)) note(s, c.ans, c.ids[0], 0); // DOUBLE pasında hangi kartın bilinemediği belli değil
     if (c.dbl && c.ans === c.drawer && c.tries === 0) c.firstOk = false;
     return c.crew && c.own ? ownGuess(s) : passOn(s);
   };
   A.foul = function (s) {             // yasak kelime / çizerken konuştu: takım hakkını kaybeder
     var c = s.cur; if (!c || !c.crew || !c.own || c.closed) return s; c.own = false; return passOn(s);
   };
-  A.show = function (s) { var c = s.cur; if (!c || c.type !== "q" || c.closed) return s; close(s, "shown"); return s; };
+  A.show = function (s) { var c = s.cur; if (!c || c.type !== "q" || c.closed || c.calm) return s; close(s, "shown"); return s; };
   A.end = function (s) { s.ended = true; return s; };
 
   function behind(s) { // eşit sayıda kart çekmemiş takımlar
