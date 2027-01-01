@@ -110,7 +110,7 @@
       var d = { title: d0.title, cards: pickCards(d0.cards, SIZES[sizeI]) };
       var code = rid(4), key = rid(16);
       var s = L.newGame({ cards: d.cards, deckName: d.title + " · " + SIZES[sizeI].name, teams: ["A", "B", "C"].slice(0, nTeams) });
-      s.est = SIZES[sizeI].time;
+      s.est = SIZES[sizeI].time; s.sizeI = sizeI; s.deckKey = k; s.fullQ = d0.cards.filter(function (c) { return c.t !== "ACTION"; }).length;
       lsSet("cb_tk_" + code, key);
       db.set("rooms/" + code + "/tk", key);
       db.set("rooms/" + code + "/state", JSON.stringify(s), function () { location.href = baseUrl() + "?r=" + code + "&t=1"; });
@@ -186,12 +186,28 @@
     bind("b-copy", function () { try { navigator.clipboard.writeText(studentLink()).then(function () { toast("Link kopyalandı."); }); } catch (e) { toast("Linki elle kopyala."); } });
     $("nt").onchange = function () { lastTeam = $("nt").value; };
     bind("b-add", function () { var t = $("nt").value; lastTeam = t; $("np").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (n) { act({ type: "join", pid: "np_" + rid(6), name: n, team: t, noPhone: true }); }); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-rs]"), function (b) { b.onclick = function () { resize(+b.dataset.rs); }; });
     Array.prototype.forEach.call(document.querySelectorAll("[data-gone]"), function (b) { b.onclick = function () { act({ type: "gone", pid: b.dataset.gone }); }; });
   }
   function infoLine() {
     var nq = state.cards.filter(function (c) { return c.t !== "ACTION"; }).length, np = Object.keys(state.players).length;
+    var per = np ? nq / np : 0, full = state.fullQ || nq;
+    var warn = "";
+    if (np && per < 3) {
+      warn = full / np >= 3 ? '<div class="ban">Kişi başı 3 kartın altında. Aşağıdan daha geniş deste seç.</div>'
+        : '<div class="ban">Bu destede ' + full + ' soru var; ' + np + ' kişiye tam deste bile kişi başı ' + (Math.round(full / np * 10) / 10) + ' kart eder.</div>';
+    }
+    var btns = state.sizeI == null ? "" : '<div class="row" style="margin-top:8px">' + SIZES.map(function (z, i) { return '<button class="opt2' + (i === state.sizeI ? " on" : "") + '" data-rs="' + i + '">' + z.name + '<br><span class="small">' + Math.min(z.q, full) + ' soru · ' + z.time + '</span></button>'; }).join("") + "</div>";
     return '<div class="box small">Deste: <b>' + nq + '</b> soru + ' + (state.cards.length - nq) + ' aksiyon' + (state.est ? ' · tahmini süre <b>' + esc(state.est) + '</b>' : "") +
-      (np ? ' · kişi başı yaklaşık <b>' + Math.max(1, Math.round(nq / np)) + '</b> kart çekiş' : "") + '</div>';
+      (np ? ' · kişi başı yaklaşık <b>' + (Math.round(per * 10) / 10) + '</b> kart çekiş' : "") + warn + btns + '</div>';
+  }
+  function resize(i) {
+    var d0 = (window.CB_DECKS || {})[state.deckKey]; if (!d0) return;
+    var cards = pickCards(d0.cards, SIZES[i]);
+    db.transaction("rooms/" + ROOM + "/state", function (cur) {
+      if (cur == null) return cur; var s = JSON.parse(cur); if (s.started) return cur;
+      s.cards = cards; s.sizeI = i; s.est = SIZES[i].time; s.deck = d0.title + " · " + SIZES[i].name; return JSON.stringify(s);
+    });
   }
   var endArmed = 0;
   function confirmBox() { var now = Date.now(); if (now - endArmed < 4000) return true; endArmed = now; toast("Bitirmek için bir kez daha bas."); return false; }
