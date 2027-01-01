@@ -102,7 +102,7 @@ body.myturn[data-table]{background-color:#ffc800;color:var(--ink)}body.myturn .m
 .big:active{transform:translateY(6px);box-shadow:0 1px 0 var(--ink)}.big.g{background:#1fc16b;color:var(--ink)}.big.r{background:#ff6b57;color:var(--ink);box-shadow:0 7px 0 var(--ink)}#s-no{font-size:28px}
 input,select,textarea,.names button{border-width:3px;border-radius:12px}.pick button{box-shadow:inset 0 0 0 3px var(--ink)}
 .by{font:700 21px/1 "Barlow Condensed",sans-serif}
-#app{padding-bottom:60px}#by{position:fixed;left:14px;right:14px;bottom:9px;z-index:5;pointer-events:none;display:flex;justify-content:space-between;align-items:flex-end;font-weight:700;font-size:13px;line-height:1;color:#fff}
+body{min-height:100vh;display:flex;flex-direction:column}#app{width:100%;padding-bottom:28px}#by{margin:auto 14px 10px;pointer-events:none;display:flex;justify-content:space-between;align-items:flex-end;font-weight:700;font-size:13px;line-height:1;color:#fff}
 #by img{height:30px;width:auto;filter:brightness(0) invert(1)}body[data-table=N] #by,body:not([data-table]) #by,body.myturn #by{color:var(--ink)}body[data-table=N] #by img,body:not([data-table]) #by img,body.myturn #by img{filter:brightness(0)}
 .back{display:flex;align-items:center;justify-content:center}.back span{background:#fff;color:var(--ink);border:4px solid var(--ink);border-radius:12px;padding:10px 22px 14px;font:700 58px/.9 "Barlow Condensed",sans-serif;text-align:center;transform:rotate(-8deg)}
 /* intro */
