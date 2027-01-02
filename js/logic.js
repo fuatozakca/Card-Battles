@@ -39,7 +39,7 @@
       v: 1, deck: opts.deckName || "", cards: opts.cards, order: [], pos: 0,
       teamIds: ids, teams: teams, players: {}, queue: q,
       drawPtr: zero(ids), passPtr: zero(ids), turn: 0,
-      drawn: zero(ids), calm: !!opts.calm, write: !opts.calm && opts.write !== false, qn: 0, back: {}, log: [], started: false, ended: false, cur: null, redraw: null, seq: 0
+      drawn: zero(ids), calm: !!opts.calm, write: !opts.calm && opts.write !== false, qn: zero(ids), back: {}, log: [], started: false, ended: false, cur: null, redraw: null, seq: 0
     };
   }
   function zero(ids) { var o = {}; ids.forEach(function (i) { o[i] = 0; }); return o; }
@@ -135,8 +135,9 @@
       count(s, drawer); return ownGuess(s);
     }
     s.cur = { type: "q", ids: [id], dbl: false, drawer: drawer, team: team, ans: drawer, ansTeam: team, tries: 0, passIdx: 0, closed: false, shown: false, res: "" };
-    s.qn = (s.qn || 0) + 1;
-    if (s.write && s.qn % 2 === 0 && !duel(s)) { s.cur.write = true; s.cur.wopen = true; s.cur.hard = c.ans.split(" / ")[0].split(" ").length >= 8; } // iki soru kartında bir herkes yazar
+    if (!s.qn || typeof s.qn !== "object") s.qn = zero(s.teamIds);
+    s.qn[team] = (s.qn[team] || 0) + 1; // her takımın kendi kartlarında bir yaz, bir yazma; yoksa yazma hep aynı takımın sırasına denk gelir
+    if (s.write && (s.qn[team] + s.teamIds.indexOf(team)) % 2 === 0 && !duel(s)) { s.cur.write = true; s.cur.wopen = true; s.cur.hard = c.ans.split(" / ")[0].split(" ").length >= 8; } // iki soru kartında bir herkes yazar
     count(s, drawer);
     return s;
   };

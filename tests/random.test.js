@@ -46,3 +46,10 @@ console.log("RASTGELE OYUN OK", games);
 
 [["He cant be hungry", "He can't be hungry."], ["its a cat", "It is a cat.", 0], ["He can’t be hungry!", "He can't be hungry."], ["ıt might raın later", "It might rain later. / It may rain later."], ["it may rain later", "It might rain later. / It may rain later."], ["You need not shout", "You needn't shout. / You don't need to shout."], ["He mustn't be hungry", "He can't be hungry.", 0], ["", "He can't be hungry.", 0], ["My brothers car is bigger", "My brother's car is bigger.", 0]].forEach(function (x) { assert.equal(L.same(x[0], x[1]), x[2] !== 0, x[0]); });
 console.log("YAZMA ESLESME OK");
+
+[2, 3, 4].forEach(function (nt) { // yazma kartları takımlara eşit düşmeli
+  var ids = ["A", "B", "C", "D"].slice(0, nt), s = L.newGame({ cards: D["a2-superlative"].cards.filter(function (c) { return c.t !== "ACTION"; }), teams: ids }), w = {}, all = 0, wr = 0;
+  for (var i = 0; i < nt * 3; i++) s = L.reduce(s, { type: "join", pid: "p" + i, name: "N" + i, team: ids[i % nt] }); s = L.reduce(s, { type: "start" });
+  while (!s.ended) { s = L.reduce(s, { type: "draw" }); if (s.ended) break; all++; if (s.cur.write) { wr++; w[s.cur.team] = (w[s.cur.team] || 0) + 1; } s = L.reduce(s, { type: "ok" }); }
+  var v = ids.map(function (t) { return w[t] || 0; }); assert(Math.max.apply(null, v) - Math.min.apply(null, v) <= 1, v.join()); assert(Math.abs(wr * 2 - all) <= nt); console.log("yazma karti dagilimi", v.join("/"), "toplam", wr + "/" + all);
+});
