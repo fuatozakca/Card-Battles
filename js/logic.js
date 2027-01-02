@@ -39,7 +39,7 @@
       v: 1, deck: opts.deckName || "", cards: opts.cards, order: [], pos: 0,
       teamIds: ids, teams: teams, players: {}, queue: q,
       drawPtr: zero(ids), passPtr: zero(ids), turn: 0,
-      drawn: zero(ids), calm: !!opts.calm, back: {}, log: [], started: false, ended: false, cur: null, redraw: null, seq: 0
+      drawn: zero(ids), calm: !!opts.calm, write: !opts.calm && opts.write !== false, qn: 0, back: {}, log: [], started: false, ended: false, cur: null, redraw: null, seq: 0
     };
   }
   function zero(ids) { var o = {}; ids.forEach(function (i) { o[i] = 0; }); return o; }
@@ -135,8 +135,36 @@
       count(s, drawer); return ownGuess(s);
     }
     s.cur = { type: "q", ids: [id], dbl: false, drawer: drawer, team: team, ans: drawer, ansTeam: team, tries: 0, passIdx: 0, closed: false, shown: false, res: "" };
+    s.qn = (s.qn || 0) + 1;
+    if (s.write && s.qn % 2 === 0 && !duel(s)) { s.cur.write = true; s.cur.wopen = true; s.cur.hard = c.ans.split(" / ")[0].split(" ").length >= 8; } // iki soru kartında bir herkes yazar
     count(s, drawer);
     return s;
+  };
+  /* Yazma: sırası olmayanlar cümleyi 20 sn içinde yazar. Her 4 doğru yazım 1 bireysel puan; takıma yazılmaz. */
+  function norm(t) {
+    return " " + String(t || "").replace(/[\u2018\u2019`\u00b4]/g, "'").replace(/\u0130|\u0131/g, "i").toLowerCase()
+      .replace(/\b(can|don|doesn|didn|isn|aren|wasn|weren|haven|hasn|needn|mustn|shouldn|couldn|won)t\b/g, "$1't").replace(/\bim\b/g, "i'm").replace(/\bthats\b/g, "that's")
+      .replace(/\bcan't\b|\bcan not\b/g, "cannot").replace(/\bwon't\b/g, "will not").replace(/n't\b/g, " not").replace(/'m\b/g, " am").replace(/'re\b/g, " are").replace(/'ll\b/g, " will").replace(/'ve\b/g, " have").replace(/'s\b/g, " is")
+      .replace(/[^a-z0-9]+/g, " ").trim() + " ";
+  }
+  function same(t, ans) { var n = norm(t); return n.trim() !== "" && ans.split(" / ").some(function (x) { return norm(x) === n; }); }
+  function wrote(s, pid) { var P = s.players[pid]; if (s.cur.hard) { P.score += 1; P.ws = (P.ws || 0) + 1; return; } // zor soru (uzun cümle): doğru yazana direkt 1
+    P.wn = (P.wn || 0) + 1; if (P.wn % 4 === 0) { P.score += 1; P.ws = (P.ws || 0) + 1; } }
+  function settle(s, wr) {
+    var c = s.cur, id = c.ids[0]; c.wopen = false; c.wr = {};
+    Object.keys(wr || {}).forEach(function (pid) {
+      var t = String(wr[pid] || "").trim().slice(0, 160); if (!t || !s.players[pid] || pid === c.drawer) return;
+      var ok = same(t, s.cards[id].ans); c.wr[pid] = { t: t, ok: ok }; note(s, pid, id, ok); if (ok) wrote(s, pid);
+    });
+  }
+  A.lock = function (s) { if (s.cur && s.cur.wopen) s.cur.wopen = false; return s; };
+  A.wmode = function (s) { s.write = !s.write; if (!s.write && s.cur && s.cur.wopen) s.cur.wopen = false; return s; };
+  A.accept = function (s, a) {        // hoca: başka doğru cümle ya da kâğıda yazan
+    var c = s.cur; if (!c || !c.wr || !s.players[a.pid] || a.pid === c.drawer) return s;
+    var w = c.wr[a.pid]; if (w && w.ok) return s;
+    if (w) { w.ok = true; for (var i = s.log.length - 1; i >= 0; i--) if (s.log[i][0] === a.pid && s.log[i][1] === c.ids[0]) { s.log[i][2] = 1; break; } }
+    else { c.wr[a.pid] = { t: "", ok: true }; note(s, a.pid, c.ids[0], 1); }
+    wrote(s, a.pid); return s;
   };
   var FROM = { A: "'dan", B: "'den", C: "'den", D: "'den" }, TO = { A: "'ya", B: "'ye", C: "'ye", D: "'ye" };
   function drew(s, team) { s.drawn = s.drawn || zero(s.teamIds); s.drawn[team] = (s.drawn[team] || 0) + 1; }
@@ -205,7 +233,7 @@
   }
   function reduce(state, action) {
     var f = A[action.type]; if (!f) return state;
-    var s = clone(state); s = f(s, action) || s; s.seq = (state.seq || 0) + 1; return s;
+    var s = clone(state); s = f(s, action) || s; if (s.cur && s.cur.write && s.cur.closed && !s.cur.wr) settle(s, action.wr); s.seq = (state.seq || 0) + 1; return s;
   }
   function tables(s) {
     var teams = s.teamIds.map(function (t) { return { id: t, score: s.teams[t].score }; }).sort(function (a, b) { return b.score - a.score; });
@@ -213,6 +241,6 @@
       .sort(function (a, b) { return b.score - a.score || a.cards - b.cards; });
     return { teams: teams, players: pl };
   }
-  var api = { reduce: reduce, newGame: newGame, tables: tables, shuffleDeck: shuffleDeck, deckOk: deckOk, behind: behind, duel: duel, isCrew: isCrew, ACTION_TEXT: ACTION_TEXT };
+  var api = { reduce: reduce, newGame: newGame, tables: tables, shuffleDeck: shuffleDeck, deckOk: deckOk, behind: behind, duel: duel, same: same, isCrew: isCrew, ACTION_TEXT: ACTION_TEXT };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.CBLogic = api;
 })(this);

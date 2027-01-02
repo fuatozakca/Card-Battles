@@ -18,7 +18,7 @@
       var won = winner(g.teams);
       (g.players || []).forEach(function (p) {
         var r = by[p.pid] = by[p.pid] || { pid: p.pid, name: roster && roster[p.pid] ? roster[p.pid].name : p.name, score: 0, cards: 0, games: 0, wins: 0, best: 0 };
-        r.score += p.score; r.cards += p.cards; r.games += 1; if (won && p.team === won) r.wins += 1; if (isBest(p, g.players)) r.best += 1;
+        r.score = Math.round((r.score + (p.lp == null ? p.score : p.lp)) * 10) / 10; r.cards += p.cards; r.games += 1; if (won && p.team === won) r.wins += 1; if (isBest(p, g.players)) r.best += 1;
       });
     });
     return rank(Object.keys(by).map(function (k) { return by[k]; }));
@@ -37,12 +37,21 @@
     list(games).forEach(function (g) { (g.players || []).forEach(function (p) { if (pid && p.pid !== pid) return; (p.tops || []).forEach(function (t) { var r = by[t.k] = by[t.k] || { k: t.k, ok: 0, n: 0 }; r.ok += t.ok; r.n += t.n; }); }); });
     return sortNeeds(Object.keys(by).map(function (k) { return by[k]; }).filter(function (r) { var m = r.n - r.ok; return m >= 2 && m * 2 >= r.n; }));
   }
+  /* Adil lig puanı: küçük takımdaki daha sık sıra alır. Puan × (takımının kişi sayısı ÷ ortalama takım boyu). Yazma puanı takım boyundan etkilenmez, aynen eklenir. */
+  function fair(s) {
+    var n = {}, tot = 0, out = {}, ks = Object.keys(s.players).filter(function (k) { return s.players[k].cards > 0; });
+    ks.forEach(function (k) { var t = s.players[k].team; n[t] = (n[t] || 0) + 1; tot++; });
+    var avg = tot / (Object.keys(n).length || 1);
+    ks.forEach(function (k) { var p = s.players[k], w = p.ws || 0; out[k] = Math.round(((p.score - w) * n[p.team] / avg + w) * 10) / 10; });
+    return out;
+  }
   function result(s, topic) { // biten oyundan lig kaydı; hiç kart görmeyen (çıkmış) yazılmaz
+    var lp = fair(s);
     return { at: s.at, deck: s.deck, calm: !!s.calm, teams: s.calm ? [] : s.teamIds.map(function (t) { return { id: t, score: s.teams[t].score }; }),
-      players: Object.keys(s.players).filter(function (k) { return s.players[k].cards > 0; }).map(function (k) { var p = s.players[k]; return { pid: k, name: p.name, team: p.team, score: p.score, cards: p.cards, tops: topic ? needs(s, topic, k) : [] }; }) };
+      players: Object.keys(s.players).filter(function (k) { return s.players[k].cards > 0; }).map(function (k) { var p = s.players[k]; return { pid: k, name: p.name, team: p.team, score: p.score, lp: lp[k], cards: p.cards, tops: topic ? needs(s, topic, k) : [] }; }) };
   }
   function norm(n) { return String(n || "").trim().replace(/\s+/g, " ").toLocaleLowerCase("tr"); }
   function findName(roster, name) { var n = norm(name); return Object.keys(roster || {}).filter(function (k) { return norm(roster[k].name) === n; })[0] || null; }
-  var api = { rank: rank, table: table, weeks: weeks, weekStart: weekStart, list: list, result: result, needs: needs, winner: winner, termNeeds: termNeeds, findName: findName, norm: norm };
+  var api = { rank: rank, table: table, weeks: weeks, weekStart: weekStart, list: list, result: result, needs: needs, fair: fair, winner: winner, termNeeds: termNeeds, findName: findName, norm: norm };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.CBLeague = api;
 })(this);
