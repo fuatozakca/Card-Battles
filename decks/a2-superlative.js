@@ -116,7 +116,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "t": "TRANSLATE",
 "s": "Bu, şehirdeki en güzel park.",
 "h": "",
-"alt": ["This is the most beautiful park in town.","This is the city's most beautiful park."],
+"alt": ["It's the most beautiful park in the city.","This is the most beautiful park in town.","This is the city's most beautiful park."],
 "ans": "This is the most beautiful park in the city.",
 "r": ""
 },
@@ -188,6 +188,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "t": "CHANGE",
 "s": "\"This is the best restaurant in town.\"",
 "h": "",
+"alt": ["It isn't the best restaurant in town."],
 "ans": "This isn't the best restaurant in town.",
 "r": "Olumsuz yap"
 },
@@ -298,7 +299,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "t": "REVIEW",
 "s": "This is the room of my mum and dad.",
 "h": "my parents / room",
-"alt": ["This is my mum and dad's room.","This is my parents' bedroom."],
+"alt": ["It's my parents' room.","This is my mum and dad's room.","This is my parents' bedroom."],
 "ans": "This is my parents' room.",
 "r": ""
 },
@@ -386,7 +387,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "t": "TRANSLATE",
 "s": "Burası şehirdeki en pahalı restoran.",
 "h": "",
-"alt": ["This is the most expensive restaurant in town.","This is the city's most expensive restaurant."],
+"alt": ["It's the most expensive restaurant in the city.","This is the most expensive restaurant in town.","This is the city's most expensive restaurant."],
 "ans": "This is the most expensive restaurant in the city.",
 "r": ""
 },
@@ -480,6 +481,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "t": "REVIEW",
 "s": "You have two sisters. These are their bags.",
 "h": "these / my sisters / bags",
+"alt": ["They are my sisters' bags."],
 "ans": "These are my sisters' bags.",
 "r": ""
 },
