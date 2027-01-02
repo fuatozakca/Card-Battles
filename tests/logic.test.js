@@ -58,3 +58,10 @@ s.order=cards.map((_,i)=>i).filter(i=>cards[i].t!=='ACTION');s.started=true;s.tu
 R({type:'draw'});assert.equal(s.cur.drawer,'b1');R({type:'no',by:'teacher'});assert.equal(s.cur.ans,'a1');R({type:'no',by:'teacher'});assert.equal(s.cur.ans,'b1');
 R({type:'no',by:'teacher'});assert.equal(s.cur.ans,'a2');R({type:'no',by:'teacher'});assert.equal(s.cur.ans,'b2');R({type:'show'});
 console.log('PASS ORDER OK');
+/* öteki doğru cevaplar */
+(function(){ global.window = global; global.CB_DECKS = {x:{cards:[{t:"SITUATION",s:"s",ans:"He must be tired.",alt:["He must be very tired."]}]}}; 
+  delete require.cache[require.resolve("../js/logic.js")]; var L = require("../js/logic.js"), vm=require("vm"), fs=require("fs"), w={CB_DECKS:global.CB_DECKS};
+  w.window=w; vm.runInNewContext(fs.readFileSync(__dirname+"/../js/logic.js","utf8"), w); var W=w.CBLogic;
+  if (!W.same("he must be very tired","He must be tired.") || W.same("he must be happy","He must be tired.")) throw new Error("ALT eşleşme");
+  if (JSON.stringify(W.newGame({cards:global.CB_DECKS.x.cards})).indexOf("alt")>=0) throw new Error("ALT oyun verisine girdi");
+  console.log("ALT PASS"); })();

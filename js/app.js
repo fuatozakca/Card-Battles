@@ -240,6 +240,16 @@
       (taboo && see && !open ? '<div class="ban">Bu kelimeler yasak:</div><div class="hint no">' + k.h.split(" / ").map(function (x) { return "<span>" + esc(x) + "</span>"; }).join("") + "</div>" : "") +
       (open && taboo ? '<div class="ans"><small>Hep birlikte söyleyin</small><div>' + esc(k.ans) + "</div></div>" : open ? '<div class="ans"><small>Hep birlikte söyleyin</small></div>' : "") + "</div></div></div>";
   }
+  var bigAlt = ""; // dokunup büyütülen cevap
+  function ansHtml(ans, id) { // ilki büyük, öteki doğrular altında ince; dokununca büyür
+    var a = L.answers(ans);
+    return "<div>" + esc(a[0]) + "</div>" + (a.length > 1 ? '<div class="alts">' + a.slice(1).map(function (x, i) { var k = state.pos + "-" + id + "-" + i; return '<button class="alt' + (k === bigAlt ? " on" : "") + '" data-alt="' + k + '">' + esc(x) + "</button>"; }).join("") + "</div>" : "");
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-alt]"); if (!b) return;
+    bigAlt = bigAlt === b.dataset.alt ? "" : b.dataset.alt;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-alt]"), function (x) { x.classList.toggle("on", x.dataset.alt === bigAlt); });
+  });
   function cardHtml(forTeacher) {
     var c = state.cur; if (!c) return state.started ? "" : '<div class="card hidden">İlk kart birazdan açılacak.</div>';
     if (c.type === "act") return '<div class="deck stage"><div class="card act ' + c.a + '"><div class="frame">' + (ART[c.a] || "") + '<b>' + (ACT_NAME[c.a] || c.a) + '</b><p>' + esc(c.text) + '<br>' + esc(pname(c.drawer)) + ' yeniden çekiyor.</p></div></div></div>';
@@ -250,7 +260,7 @@
       return '<div class="deck"><div class="card' + (c.closed || c.read ? " done" : forTeacher ? " tch" : "") + '"><div class="frame">' +
         '<div class="top h' + esc(k.t) + '">' + ART.head(k.t) + (c.calm ? (c.again ? '<span class="agn">Tekrar</span>' : "") : '<span class="pt">' + (c.dbl ? (i + 1) + "/2" : pts) + "</span>") + '</div><div class="task">' + esc(taskLine(k)) + '</div>' +
         '<div class="sit' + (k.s.length > 62 ? " long" : "") + '">' + esc(k.s) + '</div>' + (k.h ? '<div class="hint">' + k.h.split(" / ").map(function (w) { return "<span>" + esc(w) + "</span>"; }).join("") + '</div>' : "") +
-        ((forTeacher || c.shown) ? '<div class="ans"><small>' + (c.read && !c.closed ? "Doğru cümle" : c.shown ? "Hep birlikte söyleyin" : "Cevap (sadece sen görüyorsun)") + '</small>' + k.ans.split(" / ").map(function (x) { return "<div>" + esc(x) + "</div>"; }).join("") + "</div>" : "") +
+        ((forTeacher || c.shown) ? '<div class="ans"><small>' + (c.read && !c.closed ? "Doğru cümle" : c.shown ? "Hep birlikte söyleyin" : "Cevap (sadece sen görüyorsun)") + '</small>' + ansHtml(k.ans, id) + "</div>" : "") +
         "</div></div></div>";
     }).join("");
   }

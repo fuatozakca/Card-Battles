@@ -36,7 +36,7 @@
     ids.forEach(function (id) { teams[id] = { score: 0 }; });
     var q = {}; ids.forEach(function (id) { q[id] = []; });
     return {
-      v: 1, deck: opts.deckName || "", cards: opts.cards, order: [], pos: 0,
+      v: 1, deck: opts.deckName || "", cards: opts.cards.map(function (c) { if (!c.alt) return c; c = clone(c); delete c.alt; return c; }), order: [], pos: 0,
       teamIds: ids, teams: teams, players: {}, queue: q,
       drawPtr: zero(ids), passPtr: zero(ids), turn: 0,
       drawn: zero(ids), calm: !!opts.calm, write: !opts.calm && opts.write !== false, qn: zero(ids), back: {}, log: [], started: false, ended: false, cur: null, redraw: null, seq: 0
@@ -148,7 +148,13 @@
       .replace(/\bcan't\b|\bcan not\b/g, "cannot").replace(/\bwon't\b/g, "will not").replace(/n't\b/g, " not").replace(/'m\b/g, " am").replace(/'re\b/g, " are").replace(/'ll\b/g, " will").replace(/'ve\b/g, " have").replace(/'s\b/g, " is")
       .replace(/[^a-z0-9]+/g, " ").trim() + " ";
   }
-  function same(t, ans) { var n = norm(t); return n.trim() !== "" && ans.split(" / ").some(function (x) { return norm(x) === n; }); }
+  function same(t, ans) { var n = norm(t); return n.trim() !== "" && all(ans).some(function (x) { return norm(x) === n; }); }
+  /* Cevap + desteye yazılmış öteki doğrular. Oyun verisine konmaz (her hamlede telefona inmesin), desteden bulunur. */
+  var ALT = null;
+  function all(ans) {
+    if (!ALT) { ALT = {}; var D = root.CB_DECKS || {}; Object.keys(D).forEach(function (k) { D[k].cards.forEach(function (c) { if (c.alt) ALT[c.ans] = c.alt; }); }); }
+    return String(ans).split(" / ").concat(ALT[ans] || []);
+  }
   function wrote(s, pid) { var P = s.players[pid]; if (s.cur.hard) { P.score += 1; P.ws = (P.ws || 0) + 1; return; } // zor soru (uzun cümle): doğru yazana direkt 1
     P.wn = (P.wn || 0) + 1; if (P.wn % 4 === 0) { P.score += 1; P.ws = (P.ws || 0) + 1; } }
   function settle(s, wr) {
@@ -242,6 +248,6 @@
       .sort(function (a, b) { return b.score - a.score || a.cards - b.cards; });
     return { teams: teams, players: pl };
   }
-  var api = { reduce: reduce, newGame: newGame, tables: tables, shuffleDeck: shuffleDeck, deckOk: deckOk, behind: behind, duel: duel, same: same, isCrew: isCrew, ACTION_TEXT: ACTION_TEXT };
+  var api = { reduce: reduce, newGame: newGame, tables: tables, shuffleDeck: shuffleDeck, deckOk: deckOk, behind: behind, duel: duel, same: same, answers: all, isCrew: isCrew, ACTION_TEXT: ACTION_TEXT };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.CBLogic = api;
 })(this);
