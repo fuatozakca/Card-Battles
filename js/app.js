@@ -106,6 +106,10 @@
     { name: "Tam", q: 999, a: 8, time: "45–60 dk" }
   ];
   function firstQ(key) { var d = window.CB_DECKS || {}, k = key || Object.keys(d)[0]; return k ? d[k].cards.filter(function (c) { return c.t !== "ACTION"; }).length : 0; }
+  function cardsOf(list) { // cümleden kartı bul; desteden silinmiş ya da değişmişse atla
+    var D = window.CB_DECKS || {}, by = {}; Object.keys(D).forEach(function (k) { D[k].cards.forEach(function (c) { if (c.ans && !L.isCrew(c) && !by[c.ans]) by[c.ans] = c; }); });
+    return (list || []).map(function (a) { return by[a]; }).filter(Boolean);
+  }
   function pickCards(cards, z, calm) {
     if (calm) { cards = cards.filter(function (c) { return !L.isCrew(c); }); z = { q: z.q, a: 0 }; } // tekrar modunda aksiyon ve ekip kartı yok
     var qs = cards.filter(function (c) { return c.t !== "ACTION"; }), acts = cards.filter(function (c) { return c.t === "ACTION"; });
@@ -189,12 +193,17 @@
       lsSet("cb_ck_" + c.id, ck); saveClass(c.id, nm);
       db.set("classes/" + c.id + "/info", { name: nm, tk: ck }, function () { var ns = splitNames($("cr").value); if (ns.length) addRoster(c.id, ns, function () { openRoom(c); }); else openRoom(c); });
     };
-    function openRoom(cls) {
+    function openRoom(cls) { // sınıfın önceki oyunlarında takılınan, günü gelmiş cümleler
+      if (!cls) return make(null, []);
+      var done = false, go = function (v) { if (done) return; done = true; make(cls, LG.due(v || {}, Date.now()).slice(0, 15)); };
+      $("create").disabled = true; db.on("classes/" + cls.id + "/games", go); setTimeout(go, 5000);
+    }
+    function make(cls, back) {
       var k = $("deck").value, d0 = decks[k]; if (!d0) return;
-      var d = { title: d0.title, cards: pickCards(d0.cards, SIZES[sizeI], calm) };
+      var mx = LG.mix(pickCards(d0.cards, SIZES[sizeI], calm), cardsOf(back)), d = { title: d0.title, cards: mx.cards };
       var code = rid(cls ? 6 : 4), key = (cls && lsGet("cb_ck_" + cls.id)) || rid(16);
       var s = L.newGame({ cards: d.cards, deckName: d.title + " · " + SIZES[sizeI].name, teams: calm ? ["A"] : ["A", "B", "C", "D"].slice(0, nTeams), calm: calm });
-      s.est = SIZES[sizeI].time; s.sizeI = sizeI; s.deckKey = k; s.fullQ = d0.cards.filter(function (c) { return c.t !== "ACTION"; }).length;
+      s.back0 = back; s.rep = mx.rep; s.est = SIZES[sizeI].time; s.sizeI = sizeI; s.deckKey = k; s.fullQ = d0.cards.filter(function (c) { return c.t !== "ACTION"; }).length;
       s.at = Date.now(); if (cls) s.cls = { id: cls.id, name: cls.name };
       lsSet("cb_tk_" + code, key);
       db.set("rooms/" + code + "/tk", key);
@@ -370,14 +379,14 @@
         : '<div class="warn">Bu destede ' + full + ' soru var; ' + np + ' kişiye tam deste bile kişi başı ' + (Math.round(full / np * 10) / 10) + ' kart eder.</div>';
     }
     var btns = state.sizeI == null ? "" : '<div class="list">' + SIZES.map(function (z, i) { return '<button class="opt2' + (i === state.sizeI ? " on" : "") + '" data-rs="' + i + '"><b>' + z.name + '</b><span>' + Math.min(z.q, full) + ' soru, ' + z.time + '</span></button>'; }).join("") + "</div>";
-    return '<h2>Deste</h2>' + btns + (np ? '<p>' + np + ' kişi katıldı. Kişi başı yaklaşık <b>' + (Math.round(per * 10) / 10) + '</b> kart düşer.</p>' : "") + warn;
+    return '<h2>Deste</h2>' + btns + ((state.rep || []).length ? '<details class="sheet"><summary>Önceki derslerden ' + state.rep.length + ' cümle geri geldi</summary><p class="small mut">Sınıfın takıldığı cümleler. Oyunu uzatmaz, başka kartların yerine girer.</p>' + state.rep.map(function (a) { return '<div class="nd">' + esc(a.split(" / ")[0]) + "</div>"; }).join("") + "</details>" : "") + (np ? '<p>' + np + ' kişi katıldı. Kişi başı yaklaşık <b>' + (Math.round(per * 10) / 10) + '</b> kart düşer.</p>' : "") + warn;
   }
   function resize(i) {
     var d0 = (window.CB_DECKS || {})[state.deckKey]; if (!d0) return;
-    var cards = pickCards(d0.cards, SIZES[i], state.calm);
+    var mx = LG.mix(pickCards(d0.cards, SIZES[i], state.calm), cardsOf(state.back0)), cards = mx.cards;
     db.transaction("rooms/" + ROOM + "/state", function (cur) {
       if (cur == null) return cur; var s = JSON.parse(cur); if (s.started) return cur;
-      s.cards = cards; s.sizeI = i; s.est = SIZES[i].time; s.deck = d0.title + " · " + SIZES[i].name; return JSON.stringify(s);
+      s.cards = cards.map(function (c) { c = Object.assign({}, c); delete c.alt; return c; }); s.rep = mx.rep; s.sizeI = i; s.est = SIZES[i].time; s.deck = d0.title + " · " + SIZES[i].name; return JSON.stringify(s);
     });
   }
   var endArmed = 0;

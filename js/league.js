@@ -45,13 +45,39 @@
     ks.forEach(function (k) { var p = s.players[k], w = p.ws || 0; out[k] = Math.max(0, Math.round(((p.score - w) * n[p.team] / avg + w) * 10) / 10); });
     return out;
   }
+  /* Aralıklı tekrar: takılınan cümle en az 5 gün sonra döner; o zaman hatasız bilinirse 14 gün sonra bir kez daha, sonra biter. Takılınırsa baştan. */
+  var DAY = 864e5;
+  function cards(s) { // oyunda sorulan cümleler: kaç kez takıldı, hangisi hatasız bilindi
+    var m = {}, miss = [], hit = [];
+    (s.log || []).forEach(function (l) { var a = s.cards[l[1]].ans; m[a] = (m[a] || 0) + (l[2] ? 0 : 1); });
+    Object.keys(m).forEach(function (a) { if (m[a]) miss.push([a, m[a]]); else hit.push(a); });
+    return { miss: miss, hit: hit };
+  }
+  function due(games, now) { // sırası gelen cümleler, en çok takılınan önce
+    var T = {}, day = function (ms, n) { var d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime() + n * DAY - 2 * 36e5; };
+    list(games).reverse().forEach(function (g) {
+      (g.miss || []).forEach(function (x) { T[x[0]] = { a: x[0], n: x[1], step: 1, due: day(g.at, 5) }; });
+      (g.hit || []).forEach(function (a) { var t = T[a]; if (!t || g.at < t.due) return; if (t.step === 2) delete T[a]; else { t.step = 2; t.due = day(g.at, 14); } });
+    });
+    return Object.keys(T).map(function (a) { return T[a]; }).filter(function (t) { return t.due <= now; }).sort(function (x, y) { return y.n - x.n || x.due - y.due; }).map(function (t) { return t.a; });
+  }
+  /* Dönen kartlar desteyi uzatmaz: önce eski konu (REVIEW) kartlarının, yetmezse başka kartların yerine girer. En fazla beşte biri. */
+  function mix(picked, back, rnd) {
+    rnd = rnd || Math.random; var qs = picked.filter(function (c) { return c.t !== "ACTION"; }), max = Math.floor(qs.length / 5), rep = back.slice(0, max), has = {}, inn = {};
+    rep.forEach(function (c) { has[c.ans] = 1; }); qs.forEach(function (c) { inn[c.ans] = 1; });
+    var add = rep.filter(function (c) { return !inn[c.ans]; }), out = picked.slice(), can = qs.filter(function (c) { return !has[c.ans] && c.t !== "TABOO" && c.t !== "DRAW"; });
+    can.sort(function () { return rnd() - .5; }); can = can.filter(function (c) { return c.t === "REVIEW"; }).concat(can.filter(function (c) { return c.t !== "REVIEW"; }));
+    add.forEach(function (c, i) { if (can[i]) out[out.indexOf(can[i])] = c; });
+    return { cards: out, rep: rep.filter(function (c) { return out.indexOf(c) >= 0 || inn[c.ans]; }).map(function (c) { return c.ans; }) };
+  }
   function result(s, topic) { // biten oyundan lig kaydı; hiç kart görmeyen (çıkmış) yazılmaz
     var lp = fair(s);
-    return { at: s.at, deck: s.deck, calm: !!s.calm, teams: s.calm ? [] : s.teamIds.map(function (t) { return { id: t, score: s.teams[t].score }; }),
+    var q = cards(s);
+    return { at: s.at, deck: s.deck, miss: q.miss, hit: q.hit, calm: !!s.calm, teams: s.calm ? [] : s.teamIds.map(function (t) { return { id: t, score: s.teams[t].score }; }),
       players: Object.keys(s.players).filter(function (k) { return s.players[k].cards > 0; }).map(function (k) { var p = s.players[k]; return { pid: k, name: p.name, team: p.team, score: p.score, lp: lp[k], cards: p.cards, tops: topic ? needs(s, topic, k) : [] }; }) };
   }
   function norm(n) { return String(n || "").trim().replace(/\s+/g, " ").toLocaleLowerCase("tr"); }
   function findName(roster, name) { var n = norm(name); return Object.keys(roster || {}).filter(function (k) { return norm(roster[k].name) === n; })[0] || null; }
-  var api = { rank: rank, table: table, weeks: weeks, weekStart: weekStart, list: list, result: result, needs: needs, fair: fair, winner: winner, termNeeds: termNeeds, findName: findName, norm: norm };
+  var api = { due: due, mix: mix, cards: cards, rank: rank, table: table, weeks: weeks, weekStart: weekStart, list: list, result: result, needs: needs, fair: fair, winner: winner, termNeeds: termNeeds, findName: findName, norm: norm };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.CBLeague = api;
 })(this);
