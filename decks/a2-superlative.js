@@ -283,7 +283,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "t": "REVIEW",
 "s": "I'm very thirsty right now.",
 "h": "I / want / glass of water",
-"alt": ["I'd like a glass of water.","I want some water.","I want water."],
+"alt": ["I want to drink a glass of water.","I want to drink some water.","I'd like a glass of water.","I want some water."],
 "ans": "I want a glass of water.",
 "r": "-ing yok!"
 },
