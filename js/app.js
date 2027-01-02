@@ -41,13 +41,14 @@
   function wSend() { var t = wSeen.text.trim().slice(0, 160); if (wSeen.key && myId && t !== wSeen.sent) { wSeen.sent = t; db.child(wPath(wSeen.key), myId, t); } }
   function wSync() { // her çizimden önce
     var k = wKey(), c = state && state.cur;
-    if (k && wSeen.key !== k) { clearInterval(wSeen.timer); wSeen = { key: k, at: Date.now(), text: "", sent: "", timer: null }; }
+    if (k && (wSeen.key !== k || (c.wopen && wSeen.shut))) { /* yeni kart ya da "Geri al" ile yeniden açılan tur: süre baştan */ clearInterval(wSeen.timer); wSeen = { key: k, at: Date.now(), text: "", sent: "", timer: null }; }
     if (k && isTeacher() && W.key !== k) { W = { key: k, v: {} }; db.on(wPath(k), function (v) { if (W.key === k) W.v = v || {}; }); }
     if (k && c.wopen && !wSeen.timer) wSeen.timer = setInterval(function () {
       var e = $("wt"), n = wLeft(); if (e) e.textContent = n;
       if (n <= 0 && state.cur && state.cur.wopen) { wSend(); if (isTeacher() && !wSeen.lock) { wSeen.lock = true; act({ type: "lock" }); } }
     }, 250);
     if (wSeen.timer && !(k && c.wopen)) { clearInterval(wSeen.timer); wSeen.timer = null; wSend(); }
+    if (wSeen.key && !(k && c.wopen)) wSeen.shut = true;
   }
   function act(action) {
     if (action.type !== "join" && action.type !== "no" && action.type !== "got" && !isTeacher()) { if (!(action.type === "draw" && myTurnToDraw())) return; }
