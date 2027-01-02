@@ -39,7 +39,7 @@
       v: 1, deck: opts.deckName || "", cards: opts.cards.map(function (c) { if (!c.alt) return c; c = clone(c); delete c.alt; return c; }), order: [], pos: 0,
       teamIds: ids, teams: teams, players: {}, queue: q,
       drawPtr: zero(ids), passPtr: zero(ids), turn: 0,
-      drawn: zero(ids), calm: !!opts.calm, write: !opts.calm && opts.write !== false, qn: zero(ids), back: {}, log: [], started: false, ended: false, cur: null, redraw: null, seq: 0
+      drawn: zero(ids), calm: !!opts.calm, write: !opts.calm && opts.write !== false, back: {}, log: [], started: false, ended: false, cur: null, redraw: null, seq: 0
     };
   }
   function zero(ids) { var o = {}; ids.forEach(function (i) { o[i] = 0; }); return o; }
@@ -58,13 +58,15 @@
   var A = {};
   A.join = function (s, a) {
     if (!a.name) return s;
-    if (s.players[a.pid]) { var p = s.players[a.pid]; if (a.team && a.team !== p.team) { s.queue[p.team] = s.queue[p.team].filter(function (x) { return x !== a.pid; }); s.queue[a.team].push(a.pid); p.team = a.team; } p.name = a.name; p.gone = false; return s; }
+    if (s.players[a.pid]) { var p = s.players[a.pid]; if (a.team && a.team !== p.team) { s.queue[p.team] = s.queue[p.team].filter(function (x) { return x !== a.pid; }); s.queue[a.team].push(a.pid); p.team = a.team; } p.name = a.name; p.gone = false; if (a.self) { p.noPhone = false; delete p.host; } return s; }
     var team = a.team && s.teams[a.team] ? a.team : s.teamIds[0];
     s.players[a.pid] = { name: String(a.name).slice(0, 24), team: team, score: 0, cards: 0, gone: false, noPhone: !!a.noPhone };
+    if (a.host && s.players[a.host] && !s.players[a.host].host) s.players[a.pid].host = a.host; // başkasının telefonundan oynuyor
     s.queue[team].push(a.pid);
     return s;
   };
   A.gone = function (s, a) { if (s.players[a.pid]) s.players[a.pid].gone = !s.players[a.pid].gone; return s; };
+  A.phone = function (s, a) { var p = s.players[a.pid]; if (p) { p.noPhone = !p.noPhone; delete p.host; } return s; }; // şarjı biten ya da telefonu gelen
   A.start = function (s, a) {
     s.order = shuffleDeck(s.cards, a.rng); s.pos = 0; s.started = true;
     var t = teamsWithPlayers(s); s.turn = t.length ? s.teamIds.indexOf(t[rnd(t.length, a.rng)]) : 0; // kurayla başlayan takım
@@ -100,7 +102,7 @@
     close(s, a.yes ? "got" : "lost"); return s;
   };
   A.draw = function (s) {
-    if (!s.started || s.ended) return s;
+    if (!s.started || s.ended || (s.cur && s.cur.hear && s.cur.wopen)) return s;
     if (s.cur && !s.cur.closed && s.cur.type !== "act") return s;
     if (s.calm) return calmDraw(s);
     var team, drawer;
@@ -135,13 +137,10 @@
       count(s, drawer); return ownGuess(s);
     }
     s.cur = { type: "q", ids: [id], dbl: false, drawer: drawer, team: team, ans: drawer, ansTeam: team, tries: 0, passIdx: 0, closed: false, shown: false, res: "" };
-    if (!s.qn || typeof s.qn !== "object") s.qn = zero(s.teamIds);
-    s.qn[team] = (s.qn[team] || 0) + 1; // her takımın kendi kartlarında bir yaz, bir yazma; yoksa yazma hep aynı takımın sırasına denk gelir
-    if (s.write && (s.qn[team] + s.teamIds.indexOf(team)) % 2 === 0 && !duel(s)) { s.cur.write = true; s.cur.wopen = true; s.cur.hard = c.ans.split(" / ")[0].split(" ").length >= 8; } // iki soru kartında bir herkes yazar
     count(s, drawer);
     return s;
   };
-  /* Yazma: sırası olmayanlar cümleyi 20 sn içinde yazar. Her 4 doğru yazım 1 bireysel puan; takıma yazılmaz. */
+  /* cümle karşılaştırma: büyük harf, noktalama ve kısaltma farkı önemsiz */
   function norm(t) {
     return " " + String(t || "").replace(/[\u2018\u2019`\u00b4]/g, "'").replace(/\u0130|\u0131/g, "i").toLowerCase()
       .replace(/\b(can|don|doesn|didn|isn|aren|wasn|weren|haven|hasn|needn|mustn|shouldn|couldn|won)t\b/g, "$1't").replace(/\bim\b/g, "i'm").replace(/\bthats\b/g, "that's")
@@ -155,24 +154,39 @@
     if (!ALT) { ALT = {}; var D = root.CB_DECKS || {}; Object.keys(D).forEach(function (k) { D[k].cards.forEach(function (c) { if (c.alt) ALT[c.ans] = c.alt; }); }); }
     return String(ans).split(" / ").concat(ALT[ans] || []);
   }
-  function wrote(s, pid) { var P = s.players[pid]; if (s.cur.hard) { P.score += 1; P.ws = (P.ws || 0) + 1; return; } // zor soru (uzun cümle): doğru yazana direkt 1
-    P.wn = (P.wn || 0) + 1; if (P.wn % 4 === 0) { P.score += 1; P.ws = (P.ws || 0) + 1; } }
-  function settle(s, wr) {
-    var c = s.cur, id = c.ids[0]; c.wopen = false; c.wr = {};
-    Object.keys(wr || {}).forEach(function (pid) {
-      var t = String(wr[pid] || "").trim().slice(0, 160); if (!t || !s.players[pid] || pid === c.drawer) return;
-      var ok = same(t, s.cards[id].ans); c.wr[pid] = { t: t, ok: ok }; note(s, pid, id, ok); if (ok) wrote(s, pid);
-    });
+  /* Duyduğunu kur: biri bilince diğerleri duydukları cümleyi kelimelere dokunarak kurar. Kuran 0, her 4 kaçırma bireysel -1 (sıfırın altına inmez).
+     Telefonsuz muaf; birkaç kişinin paylaştığı telefonda tur oynanır ama puan gitmez. Takım puanına dokunmaz. */
+  function shared(s, pid) { return Object.keys(s.players).some(function (p) { return s.players[p].host === pid && !s.players[p].gone; }); }
+  function words(t) { return String(t).replace(/[\u2018\u2019]/g, "'").replace(/[^A-Za-zÇĞİÖŞÜçğıöşüé0-9' ]+/g, " ").trim().split(/\s+/); }
+  function hear(s, a) {
+    var c = s.cur; if (!s.write || a.other || c.crew || c.dbl || c.calm) return s;
+    var ls = Object.keys(s.players).filter(function (p) { var P = s.players[p]; return !P.gone && !P.noPhone && (p !== c.ans || shared(s, p)); }); if (!ls.length) return s;
+    var ans = s.cards[c.ids[0]].ans, t = all(ans).indexOf(a.said) >= 0 ? a.said : ans.split(" / ")[0];
+    c.hear = { t: t, sec: Math.min(18, Math.max(8, words(t).length + 4)), ls: ls }; c.wopen = true; c.shown = false; return s;
   }
-  A.lock = function (s) { if (s.cur && s.cur.wopen) s.cur.wopen = false; return s; };
-  A.wmode = function (s) { s.write = !s.write; if (!s.write && s.cur && s.cur.wopen) s.cur.wopen = false; return s; };
-  A.accept = function (s, a) {        // hoca: başka doğru cümle ya da kâğıda yazan
-    var c = s.cur; if (!c || !c.wr || !s.players[a.pid] || a.pid === c.drawer) return s;
-    var w = c.wr[a.pid]; if (w && w.ok) return s;
-    if (w) { w.ok = true; for (var i = s.log.length - 1; i >= 0; i--) if (s.log[i][0] === a.pid && s.log[i][1] === c.ids[0]) { s.log[i][2] = 1; break; } }
-    else { c.wr[a.pid] = { t: "", ok: true }; note(s, a.pid, c.ids[0], 1); }
-    wrote(s, a.pid); return s;
+  A.lock = function (s, a) {           // süre bitti ya da hoca "Cevabı aç" dedi
+    var c = s.cur; if (!c || !c.hear || !c.wopen) return s;
+    c.wopen = false; c.shown = true; c.wr = {};
+    c.hear.ls.forEach(function (pid) {
+      var P = s.players[pid]; if (!P || P.gone || P.noPhone) return;
+      var t = String((a.wr || {})[pid] || "").trim().slice(0, 160), w = c.wr[pid] = { t: t, ok: norm(t) === norm(c.hear.t) };
+      if (w.ok || shared(s, pid) || !a.wr) return;
+      P.wm = (P.wm || 0) + 1; w.n = P.wm % 4 || 4; if (w.n === 4 && P.score > 0) { P.score -= 1; P.ws = (P.ws || 0) - 1; w.cut = true; }
+    });
+    return s;
   };
+  A.wmode = function (s) { s.write = !s.write; return s; };
+  /* dokunulacak kelimeler: cümleninkiler + 2 yanıltıcı, karışık. Aynı kartta hep aynı sırada çıkar. */
+  var SWAP = { is: "are", are: "is", was: "were", were: "was", has: "have", have: "has", the: "a", a: "the", an: "the", "in": "on", on: "in", at: "in", "for": "to", to: "for", must: "might", might: "must", may: "must", could: "must", "can't": "mustn't", "mustn't": "must", "needn't": "mustn't", "don't": "didn't", "isn't": "aren't",
+    should: "can", shall: "do", "i'll": "I'm", my: "me", mine: "my", yours: "your", your: "you", our: "us", he: "his", she: "her", they: "them", who: "what", what: "who", where: "who", whose: "who", how: "why", why: "how", most: "more", more: "most", best: "better", better: "best", worst: "worse", furthest: "further", farthest: "farther", than: "that", enough: "too", too: "enough", "let's": "let", not: "no" };
+  function swap(w) { var k = w.toLowerCase(); return SWAP[k] || (/^(nearest|heaviest|laziest|noisiest|funniest|\w{2,}est)$/.test(k) && !/^(guest|honest|interest|forest|request)$/.test(k) ? w.slice(0, -2) + "r" : /^(faster|bigger|colder|hotter|heavier|harder|earlier|longer|taller)$/.test(k) ? w.slice(0, -1) + "st" : ({ going: "go", reading: "read", buying: "buy", playing: "play", cooking: "cook", taking: "take", learning: "learn" })[k] || ""); }
+  function chips(t, h, seed) {
+    var W = words(t), low = W.map(function (w) { return w.toLowerCase(); }), ex = [], x = seed * 7919 + 13, r = function (n) { x = (x * 1103515245 + 12345) % 2147483648; return Math.floor(x / 2147483648 * n); };
+    if (!/^(I|I'\w+)$/.test(W[0]) && (" " + String(h || "").replace(/ \/ /g, " ") + " ").indexOf(" " + W[0] + " ") < 0) W[0] = W[0].charAt(0).toLowerCase() + W[0].slice(1); // büyük harf ilk kelimeyi ele vermesin
+    var mix = function (o) { for (var i = o.length - 1; i > 0; i--) { var j = r(i + 1), y = o[i]; o[i] = o[j]; o[j] = y; } return o; };
+    mix(W.slice()).sort(function (a, b) { return /(est|er|ing|ed|n't)$/.test(b) - /(est|er|ing|ed|n't)$/.test(a); }).concat(["very", "do", "of"]).forEach(function (w, i) { var d = i < W.length ? swap(w) : w; if (d && ex.length < 2 && low.indexOf(d.toLowerCase()) < 0 && ex.indexOf(d) < 0) ex.push(d); });
+    return mix(W.concat(ex));
+  }
   var FROM = { A: "'dan", B: "'den", C: "'den", D: "'den" }, TO = { A: "'ya", B: "'ye", C: "'ye", D: "'ye" };
   function drew(s, team) { s.drawn = s.drawn || zero(s.teamIds); s.drawn[team] = (s.drawn[team] || 0) + 1; }
   function crewOk(s, team, drawer) { return activeIn(s, team).some(function (p) { return p !== drawer; }); }
@@ -212,7 +226,7 @@
     if (c.calm) { if (c.read) return s; note(s, c.ans, c.ids[0], 1); close(s, "ok"); return s; }
     if (!c.crew) c.ids.forEach(function (id) { note(s, c.ans, id, 1); });
     if (c.crew) { if (c.own) { award(s, c.tell, 1, 0); award(s, c.ans, 1, 2); } else award(s, c.ans, 1, 1); close(s, "ok"); return s; }
-    if (!c.dbl) { if (first) { award(s, c.ans, 2, 2); } else { award(s, c.ans, 1, 1); } close(s, "ok"); return s; }
+    if (!c.dbl) { if (first) { award(s, c.ans, 2, 2); } else { award(s, c.ans, 1, 1); } close(s, "ok"); return hear(s, a); }
     if (first) { award(s, c.ans, 4, 4); close(s, "ok"); return s; }
     award(s, c.ans, c.firstOk ? 1 : 2, 3); close(s, "ok"); return s;
   };
@@ -240,7 +254,7 @@
   }
   function reduce(state, action) {
     var f = A[action.type]; if (!f) return state;
-    var s = clone(state); s = f(s, action) || s; if (s.cur && s.cur.write && s.cur.closed && !s.cur.wr) settle(s, action.wr); s.seq = (state.seq || 0) + 1; return s;
+    var s = clone(state); s = f(s, action) || s; s.seq = (state.seq || 0) + 1; return s;
   }
   function tables(s) {
     var teams = s.teamIds.map(function (t) { return { id: t, score: s.teams[t].score }; }).sort(function (a, b) { return b.score - a.score; });
@@ -248,6 +262,6 @@
       .sort(function (a, b) { return b.score - a.score || a.cards - b.cards; });
     return { teams: teams, players: pl };
   }
-  var api = { reduce: reduce, newGame: newGame, tables: tables, shuffleDeck: shuffleDeck, deckOk: deckOk, behind: behind, duel: duel, same: same, answers: all, isCrew: isCrew, ACTION_TEXT: ACTION_TEXT };
+  var api = { reduce: reduce, newGame: newGame, tables: tables, shuffleDeck: shuffleDeck, deckOk: deckOk, behind: behind, duel: duel, same: same, answers: all, same1: function (t, x) { return !!t && norm(t) === norm(x); }, chips: chips, shared: shared, isCrew: isCrew, ACTION_TEXT: ACTION_TEXT };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.CBLogic = api;
 })(this);

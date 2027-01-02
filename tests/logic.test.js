@@ -3,7 +3,7 @@ const cards=(()=>{const w={};new Function('window',require('fs').readFileSync(__
 let seed=1;const rng=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 function g(teams){let s=L.newGame({cards,teams});return s}
 let s=g(['A','B']);
-const R=(a)=>{s=L.reduce(s,Object.assign({rng},a));return s};
+const R=(a)=>{s=L.reduce(s,Object.assign({rng},a));if(s.cur&&s.cur.hear&&s.cur.wopen)s=L.reduce(s,{type:'lock'});return s};
 ['a1','a2','a3'].forEach(p=>R({type:'join',pid:p,name:p,team:'A'}));
 ['b1','b2','b3'].forEach(p=>R({type:'join',pid:p,name:p,team:'B'}));
 R({type:'start'});

@@ -367,10 +367,10 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "SITUATION",
-"s": "Many accidents happen on Atatürk Street. No other street in the city has more.",
-"h": "Atatürk Street / dangerous / street / in the city",
-"alt": ["The most dangerous street in the city is Atatürk Street."],
-"ans": "Atatürk Street is the most dangerous street in the city.",
+"s": "Many accidents happen on River Street. No other street in the city has more.",
+"h": "River Street / dangerous / street / in the city",
+"alt": ["The most dangerous street in the city is River Street."],
+"ans": "River Street is the most dangerous street in the city.",
 "r": "En …"
 },
 {

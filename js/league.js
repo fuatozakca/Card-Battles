@@ -42,7 +42,7 @@
     var n = {}, tot = 0, out = {}, ks = Object.keys(s.players).filter(function (k) { return s.players[k].cards > 0; });
     ks.forEach(function (k) { var t = s.players[k].team; n[t] = (n[t] || 0) + 1; tot++; });
     var avg = tot / (Object.keys(n).length || 1);
-    ks.forEach(function (k) { var p = s.players[k], w = p.ws || 0; out[k] = Math.round(((p.score - w) * n[p.team] / avg + w) * 10) / 10; });
+    ks.forEach(function (k) { var p = s.players[k], w = p.ws || 0; out[k] = Math.max(0, Math.round(((p.score - w) * n[p.team] / avg + w) * 10) / 10); });
     return out;
   }
   function result(s, topic) { // biten oyundan lig kaydı; hiç kart görmeyen (çıkmış) yazılmaz
