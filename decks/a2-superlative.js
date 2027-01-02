@@ -26,7 +26,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "SITUATION",
-"s": "Your grandmother is 85. Your grandfather is 88. Your uncle is 60.",
+"s": "My grandmother is 85. My grandfather is 88. My uncle is 60.",
 "h": "my grandfather / old / in the family",
 "alt": ["My grandfather is the oldest.","My grandfather is the oldest in my family."],
 "ans": "My grandfather is the oldest in the family. / My grandfather is the oldest person in the family.",
@@ -58,7 +58,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "SITUATION",
-"s": "Your brother sleeps 14 hours a day!",
+"s": "My brother sleeps 14 hours a day!",
 "h": "my brother / lazy / person / in our house",
 "alt": ["My brother is the laziest.","My brother is the laziest in our house.","The laziest person in our house is my brother."],
 "ans": "My brother is the laziest person in our house.",
@@ -82,7 +82,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "SITUATION",
-"s": "The school is 2 km from your house. The park is 5 km. The hospital is 10 km.",
+"s": "The school is 2 km from my house. The park is 5 km. The hospital is 10 km.",
 "h": "hospital / far",
 "alt": ["The hospital is the furthest from my house.","The hospital is the farthest from my house."],
 "ans": "The hospital is the furthest. / The hospital is the farthest.",
@@ -98,7 +98,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "SITUATION",
-"s": "There are three cafés on your street. Everybody says: \"The coffee at Café Mavi is terrible!\"",
+"s": "There are three cafés on our street. Everybody says: \"The coffee at Café Mavi is terrible!\"",
 "h": "Café Mavi / have / bad / coffee / on our street",
 "alt": ["Café Mavi has the worst coffee.","The worst coffee on our street is at Café Mavi."],
 "ans": "Café Mavi has the worst coffee on our street. / Café Mavi has the worst coffee in our street.",
@@ -106,7 +106,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "SITUATION",
-"s": "Your sister is talking right now. She talks all day!",
+"s": "My sister is talking right now. She talks all day!",
 "h": "my sister / noisy / in the family",
 "alt": ["My sister is the noisiest.","My sister is the noisiest person in the family.","My sister is the noisiest in my family."],
 "ans": "My sister is the noisiest in the family.",
@@ -162,27 +162,27 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "ASK",
-"s": "Answer: \"The best place in my city is the old town.\"",
+"s": "My friend says: \"The best place in my city is the old town.\"",
 "h": "what / good / place / your city",
 "alt": ["Which is the best place in your city?","What is the best place in the city?"],
 "ans": "What is the best place in your city?",
-"r": "Soruyu sor"
+"r": "Arkadaşına sorusunu sor"
 },
 {
 "t": "ASK",
-"s": "Answer: \"My grandfather is the oldest in my family.\"",
+"s": "My friend says: \"My grandfather is the oldest in my family.\"",
 "h": "who / old / your family",
 "alt": ["Who is the oldest person in your family?"],
 "ans": "Who is the oldest in your family?",
-"r": "Soruyu sor"
+"r": "Arkadaşına sorusunu sor"
 },
 {
 "t": "ASK",
-"s": "Answer: \"No, it isn't the most expensive. It's the cheapest!\"",
+"s": "My friend says: \"No, it isn't the most expensive. It's the cheapest!\"",
 "h": "this phone / expensive",
 "alt": ["Is it the most expensive?","Is this the most expensive phone?"],
 "ans": "Is this phone the most expensive?",
-"r": "Soruyu sor"
+"r": "Arkadaşına sorusunu sor"
 },
 {
 "t": "CHANGE",
@@ -201,7 +201,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "REPLY",
-"s": "Your friend: \"I'm bored. What can we do?\"",
+"s": "My friend says: \"I'm bored. What can we do?\"",
 "h": "go / cinema",
 "alt": ["Let's go to the movies."],
 "ans": "Let's go to the cinema.",
@@ -209,7 +209,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "REPLY",
-"s": "Your friend: \"It's very hot in here.\"",
+"s": "My friend says: \"It's very hot in here.\"",
 "h": "open / window",
 "alt": ["Shall I open a window?","Should I open the window?"],
 "ans": "Shall I open the window?",
@@ -217,7 +217,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "REPLY",
-"s": "Your friend: \"I'm hungry, but there's no food at home.\"",
+"s": "My friend says: \"I'm hungry, but there's no food at home.\"",
 "h": "order / pizza",
 "alt": ["Why don't we order pizza?","Why don't we order some pizza?"],
 "ans": "Why don't we order a pizza?",
@@ -225,7 +225,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "REPLY",
-"s": "Your friend: \"Where can we go on Saturday?\"",
+"s": "My friend says: \"Where can we go on Saturday?\"",
 "h": "go / beach",
 "alt": ["What about going to the beach?"],
 "ans": "How about going to the beach?",
@@ -233,7 +233,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "REPLY",
-"s": "Your friend: \"We have an exam on Monday.\"",
+"s": "My friend says: \"We have an exam on Monday.\"",
 "h": "study / together",
 "alt": ["Let's study.","Let's study for the exam together."],
 "ans": "Let's study together.",
@@ -241,7 +241,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "REVIEW",
-"s": "Your sister is a nurse. Every week she works at night.",
+"s": "My sister is a nurse. Every week she works at night.",
 "h": "she / work / at night",
 "alt": ["She must work at night.","She has to work at night every week."],
 "ans": "She has to work at night.",
@@ -253,7 +253,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "h": "you / eat / here",
 "alt": ["You can't eat here."],
 "ans": "You mustn't eat here.",
-"r": "Yasak"
+"r": "Arkadaşına söyle: yasak"
 },
 {
 "t": "REVIEW",
@@ -265,7 +265,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "REVIEW",
-"s": "Yesterday your car broke down.",
+"s": "Yesterday my car broke down.",
 "h": "I / take / bus",
 "alt": ["I had to take a bus.","I had to take the bus yesterday."],
 "ans": "I had to take the bus.",
@@ -274,14 +274,14 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 {
 "t": "REVIEW",
 "r": "Şu an ne yapıyor?",
-"s": "Look! Your grandfather is in the garden with a book.",
+"s": "Look! My grandfather is in the garden with a book.",
 "h": "he / read",
 "alt": ["He is reading now.","He is reading a book.","He is reading in the garden."],
 "ans": "He is reading."
 },
 {
 "t": "REVIEW",
-"s": "You are very thirsty right now.",
+"s": "I'm very thirsty right now.",
 "h": "I / want / glass of water",
 "alt": ["I'd like a glass of water.","I want some water.","I want water."],
 "ans": "I want a glass of water.",
@@ -290,7 +290,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 {
 "t": "REVIEW",
 "r": "Kimin?",
-"s": "Your friend shows you a pen: \"Is this your pen?\" It is.",
+"s": "My friend asks: \"Is this your pen?\" It is my pen.",
 "h": "yes / mine",
 "alt": ["Yes, this is mine.","Yes, that's mine."],
 "ans": "Yes, it's mine."
@@ -298,14 +298,14 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 {
 "t": "REVIEW",
 "r": "Kimin?",
-"s": "Your friend asks: \"Whose room is this?\" Your mum and dad sleep there.",
-"h": "my parents / room",
+"s": "room → my parents",
+"h": "this",
 "alt": ["It's my parents' room.","This is my mum and dad's room.","This is my parents' bedroom."],
 "ans": "This is my parents' room."
 },
 {
 "t": "REVIEW",
-"s": "Your brother is 12. The film is for people over 18.",
+"s": "My brother is 12. The film is for people over 18.",
 "h": "he / old",
 "alt": ["He isn't old enough for the film.","He isn't old enough to watch the film."],
 "ans": "He isn't old enough.",
@@ -313,27 +313,27 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "REVIEW",
-"s": "Your city has 3 million people. Your friend's city has 200,000 people.",
+"s": "My city has 3 million people. Your city has 200,000 people.",
 "h": "my city / big / yours",
 "alt": ["My city is bigger than your city."],
 "ans": "My city is bigger than yours.",
-"r": "İki şeyi karşılaştır"
+"r": "Arkadaşına söyle: karşılaştır"
 },
 {
 "t": "REVIEW",
-"s": "Your mum's bags are very heavy.",
+"s": "My mum's bags are very heavy.",
 "h": "help / you",
 "alt": ["Shall I help you?","Can I help you?","I'll help you with your bags."],
 "ans": "I'll help you.",
-"r": "Teklif et"
+"r": "Annene teklif et"
 },
 {
 "t": "REVIEW",
-"s": "Your friend has a headache.",
+"s": "My friend has a headache.",
 "h": "see / doctor",
 "alt": ["You should go and see a doctor.","You should see the doctor."],
 "ans": "You should see a doctor.",
-"r": "Tavsiye ver"
+"r": "Arkadaşına tavsiye ver"
 },
 {
 "t": "SITUATION",
@@ -345,7 +345,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "SITUATION",
-"s": "The kitchen is 10 m². Your bedroom is 12 m². The living room is 30 m².",
+"s": "The kitchen is 10 m². My bedroom is 12 m². The living room is 30 m².",
 "h": "living room / big / room / in our house",
 "alt": ["The living room is the biggest.","The living room is the biggest room.","The living room is the largest room in our house."],
 "ans": "The living room is the biggest room in our house.",
@@ -353,7 +353,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "SITUATION",
-"s": "Everybody in your family cooks, but your grandmother's food is amazing.",
+"s": "Everybody in my family cooks, but my grandmother's food is amazing.",
 "h": "my grandmother / good / cook / in the family",
 "alt": ["My grandmother is the best cook.","My grandmother is the best cook in my family.","The best cook in the family is my grandmother."],
 "ans": "My grandmother is the best cook in the family.",
@@ -417,18 +417,18 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "ASK",
-"s": "Answer: \"The cheapest shop is next to the school.\"",
+"s": "My friend says: \"The cheapest shop is next to the school.\"",
 "h": "where / cheap / shop",
 "ans": "Where is the cheapest shop?",
-"r": "Soruyu sor"
+"r": "Arkadaşına sorusunu sor"
 },
 {
 "t": "ASK",
-"s": "Answer: \"Mert is the fastest in our class.\"",
+"s": "My friend says: \"Mert is the fastest in our class.\"",
 "h": "who / fast / your class",
 "alt": ["Who is the fastest student in your class?","Who is the fastest person in your class?"],
 "ans": "Who is the fastest in your class?",
-"r": "Soruyu sor"
+"r": "Arkadaşına sorusunu sor"
 },
 {
 "t": "CHANGE",
@@ -439,7 +439,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "REPLY",
-"s": "Your friend: \"I'm tired. I can't study now!\"",
+"s": "My friend says: \"I'm tired. I can't study now!\"",
 "h": "have / break",
 "alt": ["Let's take a break.","Let's have a rest."],
 "ans": "Let's have a break.",
@@ -447,7 +447,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "REPLY",
-"s": "Your friend: \"I can't carry these bags.\"",
+"s": "My friend says: \"I can't carry these bags.\"",
 "h": "carry / bags / for you",
 "alt": ["Shall I carry the bags?","Shall I carry your bags for you?","Shall I carry them for you?"],
 "ans": "Shall I carry the bags for you?",
@@ -455,7 +455,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "REPLY",
-"s": "Your friend: \"It's my mum's birthday next week.\"",
+"s": "My friend says: \"It's my mum's birthday next week.\"",
 "h": "buy / flowers",
 "alt": ["How about buying some flowers?","What about buying flowers?","How about buying her some flowers?"],
 "ans": "How about buying flowers?",
@@ -464,7 +464,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 {
 "t": "REVIEW",
 "r": "Şu an ne yapıyorlar?",
-"s": "Look! Your brothers are in the park with a ball.",
+"s": "Look! My brothers are in the park with a ball.",
 "h": "they / play / football",
 "alt": ["They are playing football now.","They are playing football in the park."],
 "ans": "They are playing football."
@@ -472,16 +472,16 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 {
 "t": "REVIEW",
 "r": "Kimin?",
-"s": "Your friend asks: \"Whose car is this?\" Your uncle drives it every day.",
-"h": "my uncle / car",
+"s": "car → my uncle",
+"h": "this",
 "alt": ["It's my uncle's car.","That's my uncle's car."],
 "ans": "This is my uncle's car."
 },
 {
 "t": "REVIEW",
 "r": "Kimin?",
-"s": "Your friend asks: \"Whose bags are these?\" You have two sisters. The bags are theirs.",
-"h": "these / my sisters / bags",
+"s": "bags → my sisters",
+"h": "these",
 "alt": ["They are my sisters' bags."],
 "ans": "These are my sisters' bags."
 },
@@ -491,11 +491,11 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "h": "you / shout / here",
 "alt": ["You mustn't shout.","You can't shout here."],
 "ans": "You mustn't shout here.",
-"r": "Yasak"
+"r": "Arkadaşına söyle: yasak"
 },
 {
 "t": "REVIEW",
-"s": "You find a jacket on your chair. You want to know the owner.",
+"s": "I find a jacket on my chair. I want to know the owner.",
 "h": "whose / jacket",
 "alt": ["Whose jacket is it?","Whose is this jacket?"],
 "ans": "Whose jacket is this?",
@@ -503,7 +503,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "REVIEW",
-"s": "You are 1.50 m. The basketball team wants players over 1.80 m.",
+"s": "I am 1.50 m. The basketball team wants players over 1.80 m.",
 "h": "I / tall",
 "alt": ["I'm not tall enough for the team."],
 "ans": "I'm not tall enough.",
@@ -511,15 +511,15 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "REVIEW",
-"s": "Your friend is late for school every day.",
+"s": "My friend is late for school every day.",
 "h": "you / get up / early",
 "alt": ["You should wake up earlier."],
 "ans": "You should get up earlier.",
-"r": "Tavsiye ver + karşılaştır"
+"r": "Arkadaşına tavsiye ver: daha …"
 },
 {
 "t": "REVIEW",
-"s": "Your phone battery is 2%.",
+"s": "My phone battery is 2%.",
 "h": "I / charge / my phone",
 "alt": ["I need to charge my phone.","I must charge my phone.","I have to charge my phone now."],
 "ans": "I have to charge my phone.",
@@ -527,15 +527,15 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 },
 {
 "t": "REVIEW",
-"s": "Your friend can't find her pen. You have two pens.",
+"s": "My friend can't find her pen. I have two pens.",
 "h": "give / you / mine",
 "alt": ["Shall I give you mine?","I'll give mine to you.","I'll give you one of mine."],
 "ans": "I'll give you mine.",
-"r": "Teklif et"
+"r": "Arkadaşına teklif et"
 },
 {
 "t": "REVIEW",
-"s": "You like this jacket very much right now.",
+"s": "I like this jacket very much right now.",
 "h": "I / love / this jacket",
 "alt": ["I really love this jacket.","I love this jacket so much."],
 "ans": "I love this jacket.",
