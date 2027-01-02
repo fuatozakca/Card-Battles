@@ -169,7 +169,7 @@
     c.wopen = false; c.shown = true; c.wr = {};
     c.hear.ls.forEach(function (pid) {
       var P = s.players[pid]; if (!P || P.gone || P.noPhone) return;
-      var t = String((a.wr || {})[pid] || "").trim().slice(0, 160), w = c.wr[pid] = { t: t, ok: norm(t) === norm(c.hear.t) };
+      var t = String((a.wr || {})[pid] || "").replace(/^=/, "").trim().slice(0, 160), w = c.wr[pid] = { t: t, ok: norm(t) === norm(c.hear.t) };
       if (w.ok || shared(s, pid) || !a.wr) return;
       P.wm = (P.wm || 0) + 1; w.n = P.wm % 4 || 4; if (w.n === 4 && P.score > 0) { P.score -= 1; P.ws = (P.ws || 0) - 1; w.cut = true; }
     });

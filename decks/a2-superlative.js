@@ -4,7 +4,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "t": "SITUATION",
 "s": "Ali is 1.70 m. Can is 1.80 m. Emre is 1.95 m.",
 "h": "Emre / tall / in the group",
-"alt": ["Emre is the tallest person in the group.","Emre is the tallest one in the group."],
+"alt": ["Emre is the tallest.","Emre is the tallest person in the group.","Emre is the tallest one in the group."],
 "ans": "Emre is the tallest in the group.",
 "r": "En …"
 },
@@ -28,7 +28,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "t": "SITUATION",
 "s": "Your grandmother is 85. Your grandfather is 88. Your uncle is 60.",
 "h": "my grandfather / old / in the family",
-"alt": ["My grandfather is the oldest in my family.","My grandfather is the oldest person in my family."],
+"alt": ["My grandfather is the oldest.","My grandfather is the oldest in my family.","My grandfather is the oldest person in my family."],
 "ans": "My grandfather is the oldest in the family. / My grandfather is the oldest person in the family.",
 "r": "En …"
 },
@@ -36,7 +36,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "t": "SITUATION",
 "s": "Elif got 100 in the exam. Nobody got more.",
 "h": "Elif / good / student / in the class",
-"alt": ["Elif is the best student in our class.","The best student in the class is Elif."],
+"alt": ["Elif is the best student.","Elif is the best student in our class.","The best student in the class is Elif."],
 "ans": "Elif is the best student in the class.",
 "r": "En …"
 },
@@ -52,7 +52,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "t": "SITUATION",
 "s": "16 million people live in Istanbul. No other city in Turkey is bigger.",
 "h": "Istanbul / big / city / in Turkey",
-"alt": ["Istanbul is the largest city in Turkey.","Istanbul is Turkey's biggest city."],
+"alt": ["Istanbul is the biggest city.","Istanbul is the largest city in Turkey.","Istanbul is Turkey's biggest city."],
 "ans": "Istanbul is the biggest city in Turkey.",
 "r": "En …"
 },
@@ -60,7 +60,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "t": "SITUATION",
 "s": "Your brother sleeps 14 hours a day!",
 "h": "my brother / lazy / person / in our house",
-"alt": ["My brother is the laziest in our house.","The laziest person in our house is my brother."],
+"alt": ["My brother is the laziest.","My brother is the laziest in our house.","The laziest person in our house is my brother."],
 "ans": "My brother is the laziest person in our house.",
 "r": "En …"
 },
@@ -68,7 +68,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "t": "SITUATION",
 "s": "Ali's restaurant has 5 stars. The other restaurants on the street have 3 stars.",
 "h": "Ali's restaurant / good / on the street",
-"alt": ["Ali's restaurant is the best restaurant on the street.","Ali's restaurant is the best one on the street."],
+"alt": ["Ali's restaurant is the best.","Ali's restaurant is the best restaurant on the street.","Ali's restaurant is the best one on the street."],
 "ans": "Ali's restaurant is the best on the street. / Ali's restaurant is the best in the street.",
 "r": "En …"
 },
@@ -100,7 +100,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "t": "SITUATION",
 "s": "There are three cafés on your street. Everybody says: \"The coffee at Café Mavi is terrible!\"",
 "h": "Café Mavi / have / bad / coffee / on our street",
-"alt": ["The worst coffee on our street is at Café Mavi."],
+"alt": ["Café Mavi has the worst coffee.","The worst coffee on our street is at Café Mavi."],
 "ans": "Café Mavi has the worst coffee on our street. / Café Mavi has the worst coffee in our street.",
 "r": "En …"
 },
@@ -108,7 +108,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "t": "SITUATION",
 "s": "Your sister is talking right now. She talks all day!",
 "h": "my sister / noisy / in the family",
-"alt": ["My sister is the noisiest person in the family.","My sister is the noisiest in my family."],
+"alt": ["My sister is the noisiest.","My sister is the noisiest person in the family.","My sister is the noisiest in my family."],
 "ans": "My sister is the noisiest in the family.",
 "r": "En …"
 },
@@ -234,7 +234,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "t": "REPLY",
 "s": "Your friend: \"We have an exam on Monday.\"",
 "h": "study / together",
-"alt": ["Let's study for the exam together."],
+"alt": ["Let's study.","Let's study for the exam together."],
 "ans": "Let's study together.",
 "r": "Öneri yap: Haydi …"
 },
@@ -273,15 +273,16 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 {
 "t": "REVIEW",
 "s": "Look! Your grandfather is in the garden with a book.",
-"h": "he / read / now",
-"alt": ["He is reading a book now.","He is reading a book in the garden now."],
-"ans": "He is reading now.",
+"h": "he / read",
+"alt": ["He is reading now.","He is reading a book.","He is reading in the garden."],
+"ans": "He is reading.",
 "r": ""
 },
 {
 "t": "REVIEW",
 "s": "You are very thirsty right now.",
 "h": "I / want / glass of water",
+"alt": ["I want some water.","I want water."],
 "ans": "I want a glass of water.",
 "r": "-ing yok!"
 },
@@ -337,7 +338,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "t": "SITUATION",
 "s": "Three students are in a 100 m race. Ali: 13 seconds. Can: 15 seconds. Emre: 18 seconds.",
 "h": "Ali / fast / in the race",
-"alt": ["Ali is the fastest runner in the race."],
+"alt": ["Ali is the fastest.","Ali is the fastest runner in the race."],
 "ans": "Ali is the fastest in the race.",
 "r": "En …"
 },
@@ -345,7 +346,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "t": "SITUATION",
 "s": "The kitchen is 10 m². Your bedroom is 12 m². The living room is 30 m².",
 "h": "living room / big / room / in our house",
-"alt": ["The living room is the largest room in our house.","The biggest room in our house is the living room."],
+"alt": ["The living room is the biggest.","The living room is the biggest room.","The living room is the largest room in our house.","The biggest room in our house is the living room."],
 "ans": "The living room is the biggest room in our house.",
 "r": "En …"
 },
@@ -353,7 +354,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "t": "SITUATION",
 "s": "Everybody in your family cooks, but your grandmother's food is amazing.",
 "h": "my grandmother / good / cook / in the family",
-"alt": ["My grandmother is the best cook in my family.","The best cook in the family is my grandmother."],
+"alt": ["My grandmother is the best cook.","My grandmother is the best cook in my family.","The best cook in the family is my grandmother."],
 "ans": "My grandmother is the best cook in the family.",
 "r": "En …"
 },
@@ -369,7 +370,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "t": "SITUATION",
 "s": "Many accidents happen on River Street. No other street in the city has more.",
 "h": "River Street / dangerous / street / in the city",
-"alt": ["The most dangerous street in the city is River Street."],
+"alt": ["River Street is the most dangerous.","River Street is the most dangerous street.","The most dangerous street in the city is River Street."],
 "ans": "River Street is the most dangerous street in the city.",
 "r": "En …"
 },
@@ -447,7 +448,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "t": "REPLY",
 "s": "Your friend: \"I can't carry these bags.\"",
 "h": "carry / bags / for you",
-"alt": ["Shall I carry your bags for you?","Shall I carry them for you?"],
+"alt": ["Shall I carry the bags?","Shall I carry your bags for you?","Shall I carry them for you?"],
 "ans": "Shall I carry the bags for you?",
 "r": "Öneri yap: … yapayım mı?"
 },
@@ -462,9 +463,9 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 {
 "t": "REVIEW",
 "s": "Look! Your brothers are in the park with a ball.",
-"h": "they / play / football / now",
-"alt": ["They are playing football in the park now."],
-"ans": "They are playing football now.",
+"h": "they / play / football",
+"alt": ["They are playing football now.","They are playing football in the park."],
+"ans": "They are playing football.",
 "r": ""
 },
 {
@@ -486,7 +487,7 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "t": "REVIEW",
 "s": "There is a sign in the hospital: QUIET, PLEASE.",
 "h": "you / shout / here",
-"alt": ["You can't shout here."],
+"alt": ["You mustn't shout.","You can't shout here."],
 "ans": "You mustn't shout here.",
 "r": "Yasak"
 },

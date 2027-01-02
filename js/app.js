@@ -50,7 +50,7 @@
       var e = $("wt"), past = (Date.now() - wSeen.at) / 1000; if (e) e.textContent = wLeft();
       if (past >= c.hear.sec && $("h-in")) $("h-in").classList.add("over");
       if (!isTeacher() || wSeen.lock) return;
-      var all = c.hear.ls.every(function (p) { return !state.players[p] || state.players[p].gone || L.same1(W.v[p], c.hear.t); }); // herkes kurduysa bekleme
+      var all = c.hear.ls.every(function (p) { return !state.players[p] || state.players[p].gone || /^=/.test(W.v[p] || ""); }); // herkes gönderdiyse bekleme
       if (past >= c.hear.sec + 1.5 || (all && past > 2)) { wSeen.lock = true; act({ type: "lock" }); }
     }, 250);
     if (wSeen.timer && !open) { clearInterval(wSeen.timer); wSeen.timer = null; }
@@ -271,7 +271,7 @@
       return '<div class="deck"><div class="card' + ((c.closed && c.shown) || c.read ? " done" : forTeacher ? " tch" : "") + '"><div class="frame">' +
         '<div class="top h' + esc(k.t) + '">' + ART.head(k.t) + (c.calm ? (c.again ? '<span class="agn">Tekrar</span>' : "") : '<span class="pt">' + (c.dbl ? (i + 1) + "/2" : pts) + "</span>") + '</div><div class="task">' + esc(taskLine(k)) + '</div>' +
         '<div class="sit' + (k.s.length > 62 ? " long" : "") + '">' + esc(k.s) + '</div>' + (k.h ? '<div class="hint">' + k.h.split(" / ").map(function (w) { return "<span>" + esc(w) + "</span>"; }).join("") + '</div>' : "") +
-        ((forTeacher || c.shown) ? '<div class="ans"><small>' + (c.read && !c.closed ? "Doğru cümle" : c.shown ? "Hep birlikte söyleyin" : "Cevap (sadece sen görüyorsun)" + (state.write && !c.dbl && !c.calm && !c.closed && L.answers(k.ans).length > 1 ? "<br>Alttakini dediyse ona dokun" : "")) + '</small>' + ansHtml(k.ans, id, c.hear && c.hear.t) + "</div>" : "") +
+        ((forTeacher || c.shown) ? '<div class="ans"><small>' + (c.read && !c.closed ? "Doğru cümle" : c.shown ? "Hep birlikte söyleyin" : (state.write && !c.dbl && !c.calm && !c.closed && L.answers(k.ans).length > 1 ? "Sadece sende. Alttakini dediyse ona dokun" : "Cevap (sadece sen görüyorsun)")) + '</small>' + ansHtml(k.ans, id, c.hear && c.hear.t) + "</div>" : "") +
         "</div></div></div>";
     }).join("");
   }
@@ -301,7 +301,7 @@
     if (!c || c.closed) return '<div class="turn">' + (done || "") + (nextDrawerName() ? '<small>Sıradaki kartı ' + esc(nextDrawerName()) + " çekecek.</small>" : "") + "</div>";
     if (c.read) return '<div class="turn">' + esc(pname(c.ans)) + " doğrusunu okuyor</div>";
     if (c.crew) return '<div class="turn">' + esc(pname(c.ans)) + " tahmin ediyor<small>" + (c.own ? esc(pname(c.tell)) + (state.cards[c.ids[0]].t === "TABOO" ? " anlatıyor." : " çiziyor.") + (AS_TEACHER && state.players[c.tell] && state.players[c.tell].noPhone ? " Kartı ona telefonundan göster." : "") : "Yeniden anlatmak yok.") + (ear ? " " + ear : "") + "</small></div>";
-    return '<div class="turn">' + esc(pname(c.ans)) + " cevaplıyor" + (c.dbl ? "<small>" + (ear ? ear + " DOUBLE, " : "DOUBLE: iki kart birden, ") + (c.tries ? "+3" : "+4") + " puan</small>" : ear ? "<small>" + ear + (state.write ? " Bilirse cümleyi sen kuracaksın." : " Pas sana gelebilir.") + "</small>" : "") + "</div>";
+    return '<div class="turn">' + esc(pname(c.ans)) + " cevaplıyor" + (c.dbl ? "<small>" + (ear ? ear + " DOUBLE, " : "DOUBLE: iki kart birden, ") + (c.tries ? "+3" : "+4") + " puan</small>" : ear ? "<small>" + ear + (state.write ? " Bilirse cümlesini sen kuracaksın." : " Pas sana gelebilir.") + "</small>" : "") + "</div>";
   }
 
   function teacher() {
@@ -506,13 +506,16 @@
   }
   /* Duyduğunu kur ekranı */
   function hearBox() {
-    return '<div class="turn">Duyduğunu kur! <b id="wt" class="wt">' + wLeft() + '</b></div><div class="card hcard" id="h-in" data-k="' + wKey() + '"><p>Duyduğun cümlenin kelimelerine sırayla dokun. İki kelime fazla.</p><div id="h-out" class="hout"></div><div id="h-bank" class="hbank"></div></div>';
+    return '<div class="turn">Duyduğunu kur! <b id="wt" class="wt">' + wLeft() + '</b></div><div class="card hcard" id="h-in" data-k="' + wKey() + '"><p>Duyduğun cümlenin kelimelerine sırayla dokun. İki kelime fazla.</p><div id="h-out" class="hout"></div><div id="h-bank" class="hbank"></div><button id="h-go" class="big">Gönder</button></div>';
   }
   function hearPaint() {
-    var h = state.cur.hear, ch = L.chips(h.t, state.cards[state.cur.ids[0]].h, state.pos), P = wSeen.pick, text = P.map(function (i) { return ch[i]; }).join(" "), done = L.same1(text, h.t);
+    var h = state.cur.hear, ch = L.chips(h.t, state.cards[state.cur.ids[0]].h, state.pos), P = wSeen.pick, text = P.map(function (i) { return ch[i]; }).join(" "), done = !!wSeen.done, right = done && L.same1(text, h.t);
     $("h-out").innerHTML = P.length ? P.map(function (i, n) { return '<button data-x="' + n + '">' + esc(ch[i]) + "</button>"; }).join("") : "<i>Cümle burada oluşacak</i>";
     $("h-bank").innerHTML = ch.map(function (w, i) { return '<button data-i="' + i + '"' + (P.indexOf(i) >= 0 ? ' class="off" disabled' : "") + ">" + esc(w) + "</button>"; }).join("");
-    $("h-in").classList.toggle("ok", done); wSend(text);
+    $("h-in").classList.toggle("ok", right); $("h-in").classList.toggle("bad", done && !right); $("h-in").classList.toggle("sent", done);
+    wSend((done ? "=" : "") + text); // "=": gönderdi. Süre biterse o ana kadar kurduğu sayılır
+    var go = $("h-go"); go.disabled = done || !P.length; go.textContent = done ? (right ? "Doğru duydun!" : "Olmadı. Cevap birazdan") : "Gönder";
+    go.onclick = function () { if (!stop()) { wSeen.done = true; hearPaint(); } };
     var stop = function () { return done || $("h-in").classList.contains("over"); };
     each("[data-i]", function (b) { if (!stop()) { P.push(+b.dataset.i); hearPaint(); } });
     each("[data-x]", function (b) { if (!stop()) { P.splice(+b.dataset.x, 1); hearPaint(); } });
