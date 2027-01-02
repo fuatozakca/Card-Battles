@@ -280,12 +280,12 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "ans": "He is reading."
 },
 {
-"t": "REVIEW",
-"s": "I'm very thirsty right now.",
-"h": "I / want / glass of water",
-"alt": ["I want to drink a glass of water.","I want to drink some water.","I'd like a glass of water.","I want some water."],
-"ans": "I want a glass of water.",
-"r": "-ing yok!"
+"t": "TRANSLATE",
+"s": "Su içmek istiyorum.",
+"h": "",
+"alt": ["I want to drink some water.","I'd like to drink water.","I want to drink a glass of water."],
+"ans": "I want to drink water.",
+"r": ""
 },
 {
 "t": "REVIEW",
@@ -534,12 +534,12 @@ window.CB_DECKS['a2-superlative']={title:'A2 · Superlative (+ tekrar)',cards:[
 "r": "Arkadaşına teklif et"
 },
 {
-"t": "REVIEW",
-"s": "I like this jacket very much right now.",
-"h": "I / love / this jacket",
-"alt": ["I really love this jacket.","I love this jacket so much."],
+"t": "TRANSLATE",
+"s": "Bu ceketi çok seviyorum.",
+"h": "",
+"alt": ["I really love this jacket.","I love this jacket so much.","I like this jacket very much."],
 "ans": "I love this jacket.",
-"r": "-ing yok!"
+"r": ""
 },
 {
 "t": "ACTION",
