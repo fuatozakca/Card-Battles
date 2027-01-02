@@ -307,7 +307,7 @@
     if (c && c.hear && c.wopen) return '<div class="turn">' + esc(pname(c.ans)) + ' bildi! <b id="wt" class="wt">' + wLeft() + "</b><small>Diğerleri duyduğu cümleyi kuruyor.</small></div>";
     if (!state.started) return '<div class="turn">Oyun birazdan başlıyor</div>';
     var done = c && c.type === "q" && c.closed ? (c.res === "ok" ? esc(pname(c.ans)) + " bildi. " : c.calm ? (c.again < 2 ? "Bu cümle sonra yine gelecek. " : "Bu cümle tekrar listesine girdi. ") : "Cevap gösterildi. ") : "";
-    if (!c || c.closed) return '<div class="turn">' + (done || "") + (nextDrawerName() ? '<small>Sıradaki kartı ' + esc(nextDrawerName()) + " çekecek.</small>" : "") + "</div>";
+    if (!c || c.closed) return '<div class="turn">' + (done || "") + (!AS_TEACHER ? (done ? "" : "Sıradaki kart birazdan") : nextDrawerName() ? '<small>Sıradaki kartı ' + esc(nextDrawerName()) + " çekecek.</small>" : "") + "</div>";
     if (c.read) return '<div class="turn">' + esc(pname(c.ans)) + " doğrusunu okuyor</div>";
     if (c.crew) return '<div class="turn">' + esc(pname(c.ans)) + " tahmin ediyor<small>" + (c.own ? esc(pname(c.tell)) + (state.cards[c.ids[0]].t === "TABOO" ? " anlatıyor." : " çiziyor.") + (AS_TEACHER && state.players[c.tell] && state.players[c.tell].noPhone ? " Kartı ona telefonundan göster." : "") : "Yeniden anlatmak yok.") + (ear ? " " + ear : "") + "</small></div>";
     return '<div class="turn">' + esc(pname(c.ans)) + " cevaplıyor" + (c.dbl ? "<small>" + (ear ? ear + " DOUBLE, " : "DOUBLE: iki kart birden, ") + (c.tries ? "+3" : "+4") + " puan</small>" : ear ? "<small>" + ear + (state.write ? " Bilirse cümlesini sen kuracaksın." : " Pas sana gelebilir.") + "</small>" : "") + "</div>";
@@ -561,10 +561,9 @@
       mine && c.read ? '<div class="turn">Doğrusu bu<small>Cümleyi sesli oku.</small></div>' :
       mine ? '<div class="turn">' + hey + "<small>" + (c.crew ? (taboo ? "Kelimeyi tahmin et." : "Çizilen cümleyi söyle.") : c.dbl ? "DOUBLE! İki kartı da bil, " + (c.tries ? 3 : 4) + " puan al." : "Kartı sesli oku, tam cümleyle cevap ver.") + "</small></div>" :
       drawMe ? '<div class="turn">' + hey + "<small>Kartını çek.</small></div>" : whoLine();
-    var np = on && !c.calm && !mine && !tell && nextPass(), ready = np && owns(np);
     app.innerHTML = scoreHtml() +
       (state.ended ? finalHtml() + needHtml(myId) : line + (drawMe ? '<button id="s-draw" class="big" style="margin-bottom:16px">Kart çek</button>' : "") + cardHtml(false) + (cover ? '<button id="s-peek" class="big">Kartı aç</button>' : "") + (mine && c.read ? '<button id="s-got" class="big">Anladım</button><button id="s-lost" class="sec lost">Anlamadım, tekrar gelsin</button>' : mine && c.calm ? '<button id="s-no" class="big">Bilemedim, doğrusunu göster</button>' : "") +
-      myWrote() + (ready ? '<p class="ready">' + (G.length ? esc(pname(np)) + ", hazır ol. Bilemezse sıra sende." : "Hazır ol, bilemezse sıra sende.") + "</p>" : "")) + '<p class="me"><b>' + esc(me.name) + "</b>" + (state.calm ? "" : ", Team " + esc(me.team) + ", " + me.score + " puan") + "</p>" + (G.length ? '<p class="me gst">' + G.map(function (p) { var P = state.players[p]; return "<b>" + esc(P.name) + "</b>" + (state.calm ? "" : ", Team " + P.team + ", " + P.score + " puan"); }).join("<br>") + "</p>" : "") + guestBox(me);
+      myWrote()) + '<p class="me"><b>' + esc(me.name) + "</b>" + (state.calm ? "" : ", Team " + esc(me.team) + ", " + me.score + " puan") + "</p>" + (G.length ? '<p class="me gst">' + G.map(function (p) { var P = state.players[p]; return "<b>" + esc(P.name) + "</b>" + (state.calm ? "" : ", Team " + P.team + ", " + P.score + " puan"); }).join("<br>") + "</p>" : "") + guestBox(me);
     guestBind(me);
     bind("s-peek", function () { peek = state.pos; render(); });
     bind("s-draw", function () { act({ type: "draw" }); });
